@@ -5,9 +5,9 @@ export RUN
 PYTHON ?= python3.12
 JOURNAL = $(PYTHON) -m sae_steering.journal
 
-.PHONY: help dev hooks check lint test doctor status smoke runs show export backup
+.PHONY: help dev hooks check lint test doctor status smoke smoke-gemma runs show export backup
 help:
-	@echo 'make dev | hooks | check | lint | test | doctor | status | smoke'
+	@echo 'make dev | hooks | check | lint | test | doctor | status | smoke | smoke-gemma'
 	@echo 'make runs | backup | show RUN=<id> | export RUN=<id>'
 
 dev:
@@ -44,6 +44,9 @@ status: doctor
 
 smoke:
 	$(PYTHON) scripts/check_eda.py
+
+smoke-gemma:
+	uv run --locked python -u scripts/check_gemma.py
 
 runs:
 	@$(JOURNAL) list

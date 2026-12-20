@@ -54,6 +54,11 @@ python_version = "3.12"
 strict = true
 mypy_path = "src"
 
+# The lightweight checks run without the model stack in .venv-dev.
+[[tool.mypy.overrides]]
+module = ["torch", "huggingface_hub", "sae_lens", "transformers"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
