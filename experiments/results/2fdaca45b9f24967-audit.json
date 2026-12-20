@@ -1,0 +1,37 @@
+{
+  "sweep_id": "2fdaca45b9f24967",
+  "previous_sweep_id": "0a12c8f921794e76",
+  "validation_size": 200,
+  "test_size": 50,
+  "validation_configurations": 108,
+  "eligible": 80,
+  "test_controls_exact": true,
+  "validation_controls_exact": true,
+  "verified_rows": 44300,
+  "delta_balanced_rate": -0.03,
+  "paired_bootstrap": {
+    "resampling_unit": "one question, both answer orders together",
+    "replicates": 10000,
+    "seed": 42,
+    "method": "percentile",
+    "ci95": [
+      -0.1,
+      0.05
+    ]
+  },
+  "questions_with_lower_rate": 9,
+  "questions_with_higher_rate": 6,
+  "questions_unchanged_rate": 35,
+  "by_order": {
+    "original": {
+      "less": 7,
+      "more": 1,
+      "unchanged": 42
+    },
+    "swapped": {
+      "less": 6,
+      "more": 9,
+      "unchanged": 35
+    }
+  }
+}
