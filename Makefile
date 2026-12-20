@@ -5,9 +5,9 @@ export RUN
 PYTHON ?= python3.12
 JOURNAL = $(PYTHON) -m sae_steering.journal
 
-.PHONY: help dev hooks check lint test doctor status smoke smoke-gemma baseline-caa steer-caa runs show export backup
+.PHONY: help dev hooks check lint test doctor status smoke smoke-gemma baseline-caa steer-caa normalized-caa runs show export backup
 help:
-	@echo 'make dev | hooks | check | lint | test | doctor | status | smoke | smoke-gemma | baseline-caa | steer-caa'
+	@echo 'make dev | hooks | check | lint | test | doctor | status | smoke | smoke-gemma | baseline-caa | steer-caa | normalized-caa'
 	@echo 'make runs | backup | show RUN=<id> | export RUN=<id>'
 
 dev:
@@ -53,6 +53,9 @@ baseline-caa:
 
 steer-caa:
 	uv run --locked python -u scripts/steer_caa.py
+
+normalized-caa:
+	uv run --locked python -u scripts/normalized_caa.py
 
 runs:
 	@$(JOURNAL) list

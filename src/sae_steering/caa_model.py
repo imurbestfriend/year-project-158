@@ -3,14 +3,14 @@
 import hashlib
 import json
 from collections.abc import Iterator, Sequence
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import asdict, dataclass
 from itertools import batched
 from typing import Any
 
 import torch
 
-from . import caa
+from . import caa, normalized
 from .caa_protocol import LAYERS
 from .tracking import Run
 
@@ -109,12 +109,22 @@ def intervention(model: Any, layer: int, shift: Any) -> Iterator[None]:
         yield
 
 
-def evaluate(model: Any, prompts: list[Prompt], pad: int, run: Run, batch: int) -> dict[str, float]:
+def evaluate(
+    model: Any,
+    prompts: list[Prompt],
+    pad: int,
+    run: Run,
+    batch: int,
+    *,
+    relative: tuple[int, str, Any] | None = None,
+) -> dict[str, float]:
     results: list[caa.Prediction] = []
     with (run.directory / "predictions.jsonl").open("x", encoding="utf-8") as file:
         for step, chunk in enumerate(batched(prompts, batch)):
             inputs = _inputs([p.ids for p in chunk], model.device, pad)
-            logits = model(**inputs, use_cache=False, logits_to_keep=1).logits[:, -1, :]
+            hook = normalized.apply_shift(model, inputs, *relative) if relative else nullcontext()
+            with hook:
+                logits = model(**inputs, use_cache=False, logits_to_keep=1).logits[:, -1, :]
             if logits.dtype != torch.float32:
                 raise RuntimeError("Expected FP32 logits")
             choices = torch.tensor([p.choices for p in chunk], device=logits.device)
