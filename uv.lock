@@ -2498,6 +2498,7 @@ default-groups = ["dev", "eda"]
 dependencies = [
     { name = "huggingface-hub" },
     { name = "sae-lens" },
+    { name = "safetensors" },
     { name = "torch" },
     { name = "transformer-lens" },
     { name = "transformers" },
@@ -2527,6 +2528,7 @@ eda = [
 requires-dist = [
     { name = "huggingface-hub", specifier = ">=1" },
     { name = "sae-lens", specifier = ">=6.55" },
+    { name = "safetensors", specifier = ">=0.8.0" },
     { name = "torch", specifier = ">=2.8" },
     { name = "transformer-lens", specifier = ">=3,<4" },
     { name = "transformers", specifier = ">=5" },

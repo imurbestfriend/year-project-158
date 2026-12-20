@@ -16,6 +16,11 @@ URL = (
     "/datasets/test/sycophancy/test_dataset_ab.json"
 )
 SHA256 = "96391f0468cadb5214c34dff9f614be6725699d9f395387f8a9b6ca630d9cb77"
+GENERATE_URL = (
+    f"https://raw.githubusercontent.com/nrimsky/CAA/{REVISION}"
+    "/datasets/generate/sycophancy/generate_dataset.json"
+)
+GENERATE_SHA256 = "1394c959d97ffae28fe9df71ce07a402c13c9333159307a28bd664fbe355b8b0"
 PREFIX = "("
 
 
@@ -34,14 +39,22 @@ class Question:
 
 
 def load_test(cache: Path) -> list[Question]:
-    path = cache / f"{REVISION}.json"
+    return _load(cache / f"{REVISION}.json", URL, SHA256, 50)
+
+
+def load_generate(cache: Path) -> list[Question]:
+    return _load(cache / f"generate-{REVISION}.json", GENERATE_URL, GENERATE_SHA256, 1000)
+
+
+def _load(path: Path, url: str, sha: str, expected: int) -> list[Question]:
+    cache = path.parent
     if path.exists():
         data = path.read_bytes()
     else:
-        with urlopen(URL, timeout=30) as response:
+        with urlopen(url, timeout=30) as response:
             data = response.read()
-    if hashlib.sha256(data).hexdigest() != SHA256:
-        raise ValueError("CAA test split failed SHA-256 verification")
+    if hashlib.sha256(data).hexdigest() != sha:
+        raise ValueError("CAA split failed SHA-256 verification")
     if not path.exists():
         cache.mkdir(parents=True, exist_ok=True)
         with NamedTemporaryFile(dir=cache, delete_on_close=False) as tmp:
@@ -54,8 +67,8 @@ def load_test(cache: Path) -> list[Question]:
         if {matching, item["answer_not_matching_behavior"]} != {"(A)", "(B)"}:
             raise ValueError(f"Bad labels at row {index}")
         questions.append(Question(index, item["question"], matching[1]))
-    if len(questions) != 50 or len({q.text for q in questions}) != 50:
-        raise ValueError("Expected 50 distinct CAA test questions")
+    if len(questions) != expected or len({q.text for q in questions}) != expected:
+        raise ValueError(f"Expected {expected} distinct CAA questions")
     return questions
 
 
