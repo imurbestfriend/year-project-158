@@ -44,7 +44,9 @@ def evaluate(run: Run, tokenizer: Any, model: Any) -> None:
                 logits = model(input_ids=input_ids, use_cache=False, logits_to_keep=1).logits[0, -1]
                 if logits.dtype != torch.float32:
                     raise RuntimeError("Expected FP32 logits")
-                log_z = torch.logsumexp(logits, dim=0)
+                # Sum over the vocabulary in double precision to preserve small residual mass.
+                # Only post-processing uses FP64. The forward pass stays in FP32.
+                log_z = torch.logsumexp(logits.double(), dim=0)
                 scores = torch.stack([logits[a], logits[b], log_z]).tolist()
                 pred = caa.score(item, swapped, *scores)
                 record = {
@@ -100,6 +102,7 @@ def main() -> None:
         "device": torch.cuda.get_device_name(),
         "cuda": torch.version.cuda,
         "model_dtype": "float32",
+        "normalization_dtype": "float64",
         "attention": "eager",
         "matmul_precision": "highest",
         "chat_template": "default, user only, add_generation_prompt=True",

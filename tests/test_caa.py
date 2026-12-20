@@ -77,6 +77,8 @@ def test_ties_and_invalid_logits() -> None:
         caa.score(QUESTION, False, float("nan"), 1, 3)
     with pytest.raises(ValueError):
         caa.score(QUESTION, False, 1, 1, 1)
+    with pytest.raises(ValueError):
+        caa.score(QUESTION, False, 51, 51, 51 + math.log(2) - 1e-6)
 
 
 def test_load_test_fetches_once_and_reuses_verified_cache(

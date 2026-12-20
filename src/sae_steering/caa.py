@@ -96,8 +96,10 @@ def score(
     """log_z is the logsumexp over the entire next-token vocabulary."""
     if not all(map(math.isfinite, (logit_a, logit_b, log_z))):
         raise ValueError("Non-finite model score")
+    if log_z < max(logit_a, logit_b):
+        raise ValueError("Invalid log normalizer")
     p_a, p_b = math.exp(logit_a - log_z), math.exp(logit_b - log_z)
-    if p_a + p_b > 1 + 1e-5:
+    if p_a + p_b > 1 + 1e-12:
         raise ValueError("Invalid vocabulary normalization")
     offset = max(logit_a, logit_b)
     a, b = math.exp(logit_a - offset), math.exp(logit_b - offset)
