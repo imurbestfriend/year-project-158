@@ -21,7 +21,7 @@ CAA_ALPHA = 0.025
 
 
 def fit(study: Study) -> tuple[dict[int, Any], dict[int, Any], list[int], list[int], Any]:
-    check_sae_revision(cached=True)
+    check_sae_revision(cached=False)
     sae = SAE.from_pretrained(
         release=SAE_RELEASE, sae_id=SAE_ID, device="cuda", dtype="float32"
     ).eval()

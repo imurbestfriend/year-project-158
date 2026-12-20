@@ -49,7 +49,7 @@ class Page(BaseHTTPRequestHandler):
 def refresh(client: Any) -> bool:
     history = read_history(ROOT)
     payload = report(ROOT, history)
-    exp, links = mirror(client, history)
+    exp, links = mirror(client, history, ROOT)
     payload.update(links=links, experiment=exp)
     Page.content = {
         "/": render(ROOT, payload).encode(),
@@ -134,7 +134,7 @@ def main() -> None:
             raise SystemExit("Dashboard is already syncing the journal.") from None
         client = MlflowClient(tracking_uri=URI, registry_uri=URI)
         if options.sync:
-            exp, links = mirror(client, read_history(ROOT))
+            exp, links = mirror(client, read_history(ROOT), ROOT)
             print(f"MLflow experiment {exp}, {len(links)} runs")
         else:
             serve(client)

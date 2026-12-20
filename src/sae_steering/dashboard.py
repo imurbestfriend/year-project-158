@@ -27,7 +27,6 @@ FIELDS = (
     "position",
     "alpha",
     "variant",
-    "instruction",
     "k",
     "features",
     "sae_revision",
@@ -37,7 +36,6 @@ FIELDS = (
     "feature_rule",
     "control_seed",
     "selection",
-    "hypothesis",
     "placement",
     "sae_id",
     "sae_release",
@@ -57,7 +55,32 @@ def read_history(root: Path) -> list[Row]:
         rows = db.execute("SELECT id FROM runs ORDER BY started DESC").fetchall()
         history = [read_run(db, row["id"]) for row in rows]
     for run in history:
-        run["config"] = {k: run["config"][k] for k in FIELDS if run["config"].get(k) is not None}
+        fields: tuple[str, ...] = FIELDS
+        if run["name"] == "paired-analysis":
+            fields += ("replicates", "target", "controls", "source_study", "hypothesis")
+        if run["name"] in {
+            f"{kind}-{part}"
+            for kind in ("prompt", "sae")
+            for part in ("sweep", "test_ab", "validation")
+        }:
+            fields += (
+                "instruction",
+                "hypothesis",
+                "fit_batch_pairs",
+                "sizes",
+                "strengths",
+                "versions",
+                "caa13_alpha",
+                "instructions",
+                "generate_sha256",
+                "test_sha256",
+                "both_orders",
+                "probability_dtype",
+                "sampling",
+                "assistant_prefix",
+                "chat_template",
+            )
+        run["config"] = {k: run["config"][k] for k in fields if run["config"].get(k) is not None}
     return history
 
 
@@ -81,6 +104,8 @@ def saved_comparison(root: Path) -> list[Row]:
     """Use checked-in summaries for a fresh checkout. Never import these into MLflow."""
     results = root / "experiments/results"
     rows = []
+    for study in results.glob("*-study.json"):
+        rows.extend(json.loads(study.read_text())["runs"])
     for file in results.glob("*-comparison.json"):
         key = file.name.split("-")[0]
         parent = json.loads((results / f"{key}.json").read_text())
@@ -108,6 +133,50 @@ def saved_comparison(root: Path) -> list[Row]:
                     )
                 )
     return rows
+
+
+def study_groups(root: Path, groups: dict[str, list[Row]]) -> dict[str, Row]:
+    """Most recent complete sweep for each method. Only combine identical controls."""
+    studies: dict[str, Row] = {}
+    for key, group in sorted(
+        groups.items(), key=lambda item: max(r["started"] for r in item[1]), reverse=True
+    ):
+        for kind in ("prompt", "sae"):
+            if kind in studies:
+                continue
+            val = [r for r in group if r["name"] == kind + "-validation"]
+            if not val:
+                continue
+            control = next((r for r in val if r["config"]["method"] == "vanilla"), None)
+            tests = {
+                r["config"]["method"]: r["id"] for r in group if r["name"] == kind + "-test_ab"
+            }
+            required = {"vanilla", kind}
+            if kind == "sae":
+                required.update(("caa13", "sae_random"))
+            if control is None or not required <= tests.keys():
+                continue
+            path = root / "runs" / key / "selection.json"
+            archive = root / "experiments/results" / f"{key}-study.json"
+            if path.exists():
+                winner = json.loads(path.read_text())["winner"]["id"]
+            elif archive.exists():
+                winner = json.loads(archive.read_text())["winner"]
+            else:
+                continue
+            candidates = [r for r in val if r["config"]["method"] == kind]
+            if winner not in {r["id"] for r in candidates}:
+                raise ValueError("Missing selected candidate")
+            for row in candidates:
+                row["eligible"] = bool(row["metrics"]["eligible"])
+            studies[kind] = dict(
+                id=key,
+                control=control["id"],
+                test=tests,
+                winner=winner,
+                candidates=[r["id"] for r in candidates],
+            )
+    return studies
 
 
 def report(root: Path, history: list[Row]) -> Row:
@@ -145,7 +214,12 @@ def report(root: Path, history: list[Row]) -> Row:
                 elif data["sweep_id"] == key:
                     info["ci"] = data["paired_bootstrap"]["ci95"]
         comparisons.append(info)
-    return {"runs": rows, "comparisons": comparisons, "archive": not history}
+    return {
+        "runs": rows,
+        "comparisons": comparisons,
+        "archive": not history,
+        "studies": study_groups(root, groups),
+    }
 
 
 def render(root: Path, payload: Row) -> str:

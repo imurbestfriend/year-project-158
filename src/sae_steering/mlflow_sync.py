@@ -1,7 +1,9 @@
 """Idempotent MLflow SQLite mirror of experiment metrics."""
 
+import json
 from datetime import datetime
 from itertools import batched
+from pathlib import Path
 from typing import Any
 
 from .dashboard import Row, metrics
@@ -18,7 +20,38 @@ def millis(iso: str) -> int:
     return round(datetime.fromisoformat(iso).timestamp() * 1000)
 
 
-def mirror(client: Any, history: list[Row]) -> tuple[str, dict[str, str]]:
+def study_artifacts(client: Any, root: Path, row: Row, prior: Any) -> None:
+    """Copy only known, completed study files to this project's local MLflow store."""
+    if row["status"] != "completed" or prior.data.tags.get("study_artifacts") == "v1":
+        return
+    if row["name"] != "paired-analysis" and row["name"] not in {
+        f"{k}-{p}" for k in ("sae", "prompt") for p in ("sweep", "validation", "test_ab")
+    }:
+        return
+    folder = root / "runs" / row["id"]
+    if not folder.is_dir() or folder.resolve().parent != (root / "runs").resolve():
+        return
+    uri = prior.info.artifact_uri.removeprefix("file://")
+    if not Path(uri).resolve().is_relative_to((root / "mlruns").resolve()):
+        raise ValueError("Expected a local MLflow artifact directory")
+    rid = prior.info.run_id
+    files = ["contrasts.json"] if row["name"] == "paired-analysis" else ["predictions.jsonl"]
+    if row["name"].endswith("-sweep"):
+        files = ["selection.json", "validation.json", "test.json", "split.json"]
+        if row["name"] == "sae-sweep":
+            files.extend(["features.json", "directions.safetensors"])
+        winner = json.loads((folder / "selection.json").read_text())["winner"]
+        if winner:
+            client.set_tag(rid, "winner_validation_id", winner["id"])
+    for name in files:
+        file = folder / name
+        if not file.is_file() or file.is_symlink():
+            raise ValueError(f"Missing or unsafe artifact {name}")
+        client.log_artifact(rid, str(file))
+    client.set_tag(rid, "study_artifacts", "v1")
+
+
+def mirror(client: Any, history: list[Row], root: Path | None = None) -> tuple[str, dict[str, str]]:
     from mlflow.entities import Metric, Param, RunTag
 
     name = "SAE Steering"
@@ -55,7 +88,12 @@ def mirror(client: Any, history: list[Row]) -> tuple[str, dict[str, str]]:
                 },
             )
         rid = links[key] = prior.info.run_id
+        if root is not None:
+            study_artifacts(client, root, row, prior)
+        params = [Param(k, str(v)) for k, v in cfg.items() if k not in prior.data.params]
         if prior.info.status == STATES[row["status"]] != "RUNNING":
+            if params:
+                client.log_batch(rid, params=params)
             continue
         previous = int(prior.data.tags.get("journal_step", "-1"))
         # Step IDs are unique, but the journal permits out-of-order inserts.
@@ -69,7 +107,6 @@ def mirror(client: Any, history: list[Row]) -> tuple[str, dict[str, str]]:
             if s["step"] > previous
             for k, v in metrics(s["metrics"]).items()
         ]
-        params = [Param(k, str(v)) for k, v in cfg.items() if k not in prior.data.params]
         for batch in batched(pending, 900):
             client.log_batch(rid, metrics=list(batch))
         tags = [

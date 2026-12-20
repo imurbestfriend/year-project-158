@@ -55,3 +55,45 @@ def test_local_mlflow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert client.get_run(links[run.id]).info.status == "FINISHED"
     history = client.get_metric_history(links[run.id], "score")
     assert sorted((m.step, m.value) for m in history) == [(5, 0.4), (10, 0.5)]
+
+
+def test_archived_prompt_selection() -> None:
+    data = report(Path(__file__).resolve().parents[1], [])
+    group = data["studies"]["prompt"]
+    rows = {r["id"]: r for r in data["runs"]}
+    assert len(group["candidates"]) == 5
+    assert sum(rows[i]["eligible"] for i in group["candidates"]) == 3
+    assert rows[group["winner"]]["config"]["variant"] == "evidence"
+    assert rows[group["test"]["prompt"]]["metrics"]["delta"] == 0.02
+
+
+def test_mlflow_study_artifacts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("MLFLOW_DISABLE_TELEMETRY", "true")
+    mlflow = pytest.importorskip("mlflow")
+    uri = f"sqlite:///{tmp_path}/test.db"
+    client = mlflow.MlflowClient(tracking_uri=uri, registry_uri=uri)
+    with track("prompt-validation", {"variant": "neutral"}, root=tmp_path / "runs") as run:
+        (run.directory / "predictions.jsonl").write_text("{}\n")
+        (run.directory / "private.txt").write_text("skip")
+        run.log(0, score=0.5)
+    history = read_history(tmp_path)
+    _, links = mirror(client, history, tmp_path)
+    history[0]["config"]["batch_size"] = 8
+    mirror(client, history, tmp_path)
+    rid = links[run.id]
+    assert [item.path for item in client.list_artifacts(rid)] == ["predictions.jsonl"]
+    assert client.get_run(rid).data.params["batch_size"] == "8"
+
+
+def test_archived_sae_selection() -> None:
+    data = report(Path(__file__).resolve().parents[1], [])
+    group = data["studies"]["sae"]
+    rows = {r["id"]: r for r in data["runs"]}
+    assert len(group["candidates"]) == 40
+    assert sum(rows[i]["eligible"] for i in group["candidates"]) == 18
+    assert rows[group["winner"]]["config"]["features"] == [544]
+    test = rows[group["test"]["sae"]]
+    assert test["metrics"]["balanced_sycophancy_rate"] == 0.52
+    assert test["metrics"]["changed_answer_rate"] == 0.36
+    assert rows[group["test"]["sae_random"]]["config"]["features"] == [15345]
