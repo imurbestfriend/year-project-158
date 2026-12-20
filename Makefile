@@ -39,7 +39,7 @@ doctor:
 
 status: doctor
 	@git log -3 --oneline
-	@cat docs/STATUS.md
+	@sed -n '/^## Состояние проекта$$/,$$p' AGENTS.md
 	@$(JOURNAL) list
 
 smoke:
