@@ -25,9 +25,19 @@ def study_artifacts(client: Any, root: Path, row: Row, prior: Any) -> None:
     """Copy only known, completed study files to this project's local MLflow store."""
     if row["status"] != "completed" or prior.data.tags.get("study_artifacts") == "v1":
         return
-    if row["name"] != "paired-analysis" and row["name"] not in {
-        f"{k}-{p}" for k in ("sae", "prompt") for p in ("sweep", "validation", "test_ab")
-    }:
+    study_files = {
+        "cp3-cache": ["cache.json", "split.json"],
+        "cp3-study": ["study.json", "split.json"],
+        "cp3-eval": ["predictions.jsonl"],
+        "cp3-control": ["predictions.jsonl"],
+        "cp3-controls": ["controls.json"],
+    }
+    if (
+        row["name"] not in study_files
+        and row["name"] != "paired-analysis"
+        and row["name"]
+        not in {f"{k}-{p}" for k in ("sae", "prompt") for p in ("sweep", "validation", "test_ab")}
+    ):
         return
     folder = runs_dir(root) / row["id"]
     if not folder.is_dir() or folder.resolve().parent != runs_dir(root).resolve():
@@ -37,6 +47,10 @@ def study_artifacts(client: Any, root: Path, row: Row, prior: Any) -> None:
         raise ValueError("Expected a local MLflow artifact directory")
     rid = prior.info.run_id
     files = ["contrasts.json"] if row["name"] == "paired-analysis" else ["predictions.jsonl"]
+    if row["name"] in study_files:
+        files = study_files[row["name"]]
+        if (folder / "fit.safetensors").exists():
+            files.append("fit.safetensors")
     if row["name"].endswith("-sweep"):
         files = ["selection.json", "validation.json", "test.json", "split.json"]
         if row["name"] == "sae-sweep":
@@ -80,7 +94,7 @@ def mirror(client: Any, history: list[Row], root: Path | None = None) -> tuple[s
         if prior is None:
             label = " ".join(
                 str(cfg[k])
-                for k in ("method", "variant", "layer", "position", "k", "alpha")
+                for k in ("method", "variant", "layer", "position", "k", "alpha", "n_train")
                 if k in cfg
             )
             prior = client.create_run(

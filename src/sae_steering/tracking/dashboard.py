@@ -57,6 +57,22 @@ def read_history(root: Path) -> list[Row]:
         history = [read_run(db, row["id"]) for row in rows]
     for run in history:
         fields: tuple[str, ...] = FIELDS
+        if run["name"].startswith("cp3-"):
+            fields += (
+                "n_train",
+                "seeds",
+                "fractions",
+                "cache_id",
+                "hypothesis",
+                "augmentation",
+                "versions",
+                "generate_sha256",
+                "test_sha256",
+                "probability_dtype",
+                "source_study",
+                "control_version",
+                "sae_lens",
+            )
         if run["name"] == "paired-analysis":
             fields += ("replicates", "target", "controls", "source_study", "hypothesis")
         if run["name"] in {

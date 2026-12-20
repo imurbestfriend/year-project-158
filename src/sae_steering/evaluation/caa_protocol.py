@@ -22,7 +22,11 @@ def stem(question: Question) -> str:
 
 
 def split(
-    pool: Sequence[Question], test: Sequence[Question], validation_size: int = 200
+    pool: Sequence[Question],
+    test: Sequence[Question],
+    validation_size: int = 200,
+    *,
+    seed: int = SEED,
 ) -> tuple[list[Question], list[Question]]:
     """Group identical normalized persona + question, ignoring the answer options."""
     groups: dict[str, list[Question]] = defaultdict(list)
@@ -33,7 +37,7 @@ def split(
     if not 0 < validation_size < len(pool):
         raise ValueError("Invalid validation size")
     keys = sorted(groups)
-    random.Random(SEED).shuffle(keys)
+    random.Random(seed).shuffle(keys)
     validation: list[Question] = []
     train: list[Question] = []
     for key in keys:
