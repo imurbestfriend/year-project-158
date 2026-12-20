@@ -10,14 +10,17 @@ __pycache__/
 .idea/
 .vscode/
 .claude/settings.local.json
-mlruns/
 mlartifacts/
 wandb/
 
 # Local tools, raw experiment data and large artifacts
 .venv-dev/
 .mypy_cache/
-/runs/
 /artifacts/
 .env.*
 !.env.example
+
+# Workstation data, including compatibility links to pre-refactor locations
+/.local/
+/runs
+mlruns
