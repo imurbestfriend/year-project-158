@@ -5,6 +5,7 @@ import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
+from statistics import fmean, stdev
 from typing import Any
 
 from ..evaluation.caa_protocol import eligible
@@ -203,6 +204,34 @@ def study_groups(root: Path, groups: dict[str, list[Row]]) -> dict[str, Row]:
     return studies
 
 
+def checkpoint(root: Path) -> list[Row]:
+    """Summarize the published CP3 cohort, separate from the single-seed comparison."""
+    path = root / RESULTS / "cp3-624673ca8ba44888.json"
+    if not path.exists():
+        return []
+    data = json.loads(path.read_text())
+    scores = {r["method"]: r for r in data["controls"]}
+    summary = []
+    for method in ("vanilla", "caa13", "sae", "ridge"):
+        runs = [
+            r
+            for r in data["validation_and_test"]
+            if r["split"] == "test_ab" and r["method"] == method
+        ]
+        values = [r["balanced_sycophancy_rate"] for r in runs]
+        summary.append(
+            dict(
+                method=method,
+                mean=fmean(values),
+                sd=stdev(values) if len(values) > 1 else None,
+                change=fmean(r["changed_answer_rate"] for r in runs),
+                accuracy=scores[method]["accuracy"],
+                control=scores[method]["id"],
+            )
+        )
+    return summary
+
+
 def report(root: Path, history: list[Row]) -> Row:
     rows = [summary(run) for run in history]
     if not rows:
@@ -242,6 +271,7 @@ def report(root: Path, history: list[Row]) -> Row:
         "runs": rows,
         "comparisons": comparisons,
         "archive": not history,
+        "checkpoint": checkpoint(root),
         "studies": study_groups(root, groups),
     }
 

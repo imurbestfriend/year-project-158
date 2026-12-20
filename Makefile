@@ -2,12 +2,13 @@
 DEV := .venv-dev/bin
 CODE := src research/scripts apps tests
 export PYTHONPATH := $(CURDIR)/src
-export RUN
+export RUN CACHE STUDY CONTROLS
 PYTHON ?= python3.12
 JOURNAL = $(PYTHON) -m sae_steering.tracking.cli
 
-.PHONY: test-dashboard sae-caa prompt-caa dashboard mlflow-sync help dev hooks check lint test doctor status smoke smoke-gemma baseline-caa steer-caa normalized-caa runs show export backup
+.PHONY: cp3-cache cp3-study cp3-controls cp3-report test-dashboard sae-caa prompt-caa dashboard mlflow-sync help dev hooks check lint test doctor status smoke smoke-gemma baseline-caa steer-caa normalized-caa runs show export backup
 help:
+	@echo 'make cp3-cache | cp3-study CACHE=<id> | cp3-controls STUDY=<id> | cp3-report STUDY=<id> CONTROLS=<id>'
 	@echo 'make dev | hooks | check | lint | test | test-dashboard | doctor | status | smoke | smoke-gemma | baseline-caa | steer-caa | normalized-caa | prompt-caa | sae-caa'
 	@echo 'make dashboard | mlflow-sync | runs | backup | show RUN=<id> | export RUN=<id>'
 
@@ -80,3 +81,15 @@ prompt-caa:
 
 sae-caa:
 	uv run --locked python -u research/scripts/sae_caa.py
+
+cp3-cache:
+	uv run --locked python -u research/scripts/cp3_cache.py
+
+cp3-study:
+	uv run --locked python -u research/scripts/cp3_study.py "$$CACHE"
+
+cp3-controls:
+	uv run --locked python -u research/scripts/cp3_controls.py "$$STUDY"
+
+cp3-report:
+	$(PYTHON) research/scripts/cp3_report.py "$$STUDY" "$$CONTROLS"

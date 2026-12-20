@@ -28,6 +28,11 @@ def test_archive_and_snapshot() -> None:
     root = Path(__file__).resolve().parents[2]
     data = report(root, [])
     assert data["archive"]
+    cp = {r["method"]: r for r in data["checkpoint"]}
+    assert cp["sae"]["mean"] == pytest.approx(0.556)
+    assert cp["caa13"]["sd"] == pytest.approx(0.01095445)
+    assert cp["vanilla"]["sd"] is None
+    assert cp["ridge"]["accuracy"] == pytest.approx(112 / 240)
     group = next(c for c in data["comparisons"] if c["id"] == "2fdaca45b9f24967")
     assert group["ci"] == [-0.1, 0.05]
     rows = {r["id"]: r for r in data["runs"] if r["config"]["sweep_id"] == group["id"]}

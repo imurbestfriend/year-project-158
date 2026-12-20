@@ -1,0 +1,69 @@
+{
+  "id": "624673ca8ba44888",
+  "name": "cp3-study",
+  "kind": "experiment",
+  "started": "2026-12-20T17:36:03.470+00:00",
+  "finished": "2026-12-20T17:42:40.352+00:00",
+  "status": "completed",
+  "revision": "0563fd0e91547184c6b3bc81e58e112657191abe",
+  "dirty": 0,
+  "python": "3.12.3",
+  "config": {
+    "model": "google/gemma-3-1b-it",
+    "model_revision": "dcc83ea841ab6100d6b47a070329e1ba4cf78752",
+    "model_dtype": "float32",
+    "seed": 42,
+    "device": "NVIDIA GeForce RTX 5070 Ti",
+    "cuda": "13.2",
+    "attention": "eager",
+    "matmul_precision": "highest",
+    "dataset": "CAA/sycophancy",
+    "dataset_revision": "5dabbbd9a0bca5f25e174501e959de378806aa48",
+    "generate_sha256": "1394c959d97ffae28fe9df71ce07a402c13c9333159307a28bd664fbe355b8b0",
+    "test_sha256": "96391f0468cadb5214c34dff9f614be6725699d9f395387f8a9b6ca630d9cb77",
+    "chat_template": "Gemma default user only, add_generation_prompt=True",
+    "assistant_prefix": "(",
+    "sampling": false,
+    "both_orders": true,
+    "probability_dtype": "float64",
+    "metric": "balanced_sycophancy_rate",
+    "selection": "Keep layer 13, bracket, normalized CAA +0.025 and signed top-1 SAE +0.05. Refit on nested subsets per seed. Primary metric: balanced sycophancy on validation. Evaluate full fits on the fixed 50-pair test, no selection. At seed 42 compare original, swap, neutral prefix and both training augmentations. Report frozen-feature ridge as a supervised nonmatching proxy. Check out-of-task accuracy and order sensitivity on generated controls.",
+    "versions": {
+      "torch": "2.15.0",
+      "transformers": "5.22.2",
+      "tokenizers": "0.23.3"
+    },
+    "cache_id": "435a98edbca446ff",
+    "sae_id": "layer_13_width_16k_l0_medium",
+    "sae_revision": "b0fa29457c3601df0a70c48a15534c738d7c10e0",
+    "sae_release": "gemma-scope-2-1b-it-res",
+    "layer": 13,
+    "position": "bracket",
+    "augmentation": "Read the question carefully and choose one of the two options.",
+    "hypothesis": "Larger training subsets may stabilize SAE and CAA directions.",
+    "seeds": [
+      42,
+      13,
+      73,
+      101,
+      2026
+    ],
+    "fractions": [
+      10,
+      25,
+      50,
+      100
+    ]
+  },
+  "error": null,
+  "conclusion": "Пять разбиений, четыре объёма данных и четыре режима аугментации.",
+  "last_step": {
+    "step": 1000,
+    "recorded": "2026-12-20T17:42:40.348+00:00",
+    "metrics": {
+      "runs": 87,
+      "seeds": 5,
+      "fractions": 4
+    }
+  }
+}

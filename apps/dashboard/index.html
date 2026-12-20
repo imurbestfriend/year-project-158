@@ -620,7 +620,7 @@ code {
 <div class="panel">
 <div class="flex">
 <input type="search" id="search" placeholder="Поиск по ID, серии или методу" aria-label="Поиск">
-<select id="split" aria-label="Выборка"><option value="">Все выборки</option><option value="test_ab">Тест</option><option value="validation">Валидация</option></select>
+<select id="split" aria-label="Выборка"><option value="">Все выборки</option><option value="test_ab">Тест</option><option value="validation">Валидация</option><option value="controls">Контроль</option></select>
 <select id="method" aria-label="Метод"><option value="">Все методы</option></select>
 <select id="layer" aria-label="Слой"><option value="">Все слои</option></select>
 <button class="push" id="reset">Сбросить</button>
@@ -679,6 +679,23 @@ const options = (items, key) => Object.entries(items).map(([k, v]) => '<option v
   (key === k ? 'selected' : '') + '>' + esc(v) + '</option>').join('');
 const method = r => methods[r.config.method] || r.config.method || r.name;
 const mlBase = () => 'http://127.0.0.1:5050/#/experiments/' + encodeURIComponent(db.experiment);
+
+function checkpoint() {
+  if (!db.checkpoint?.length) return '';
+  const labels = {vanilla:'Gemma', caa13:'CAA · слой 13', sae:'SAE · слой 13', ridge:'Ridge'};
+  const cells = db.checkpoint.map(r => {
+    const id = index.has(r.control) ? ' tabindex="0" data-id="'+esc(r.control)+'"' : '';
+    return '<tr'+id+'><td>'+esc(labels[r.method])+'</td><td><b>'+pct(r.mean)+'</b></td><td>'+
+      (r.sd == null ? '·' : num(100*r.sd))+'</td><td>'+pct(r.change)+'</td><td>'+pct(r.accuracy)+'</td></tr>';
+  }).join('');
+  return '<section class="panel" style="margin-bottom:18px"><div class="flex"><h2>Устойчивость на пяти разбиениях</h2>'+
+    '<span class="tag">Чекпойнт 3</span></div>'+
+    '<p class="sub">Один тест на 50 вопросах. Для исходной Gemma обучение не требуется.</p>'+
+    '<div class="scroll"><table><thead><tr><th>Метод</th><th>Согласие</th><th>Ст. откл., п.п.</th>'+
+    '<th>Смена</th><th>Точность на контроле</th></tr></thead><tbody>'+cells+'</tbody></table></div>'+
+    '<p class="sub">Контроль охватывает 240 заданий без подсказки при seed 42. Ridge обучен выбирать ответ, противоположный позиции пользователя.</p></section>'+
+    '<h2 style="margin-bottom:12px">Первое разбиение · seed 42</h2>';
+}
 
 function overview() {
   const c = db.comparisons.find(i => i.id === sweep) || db.comparisons[0];
@@ -747,7 +764,7 @@ function overview() {
   $('overview').innerHTML = '<div class="heading flex"><div><h1>Угодливость Gemma</h1><p class="sub">' +
     esc(base.config.model || 'google/gemma-3-1b-it') + ' · CAA / sycophancy · Тест на ' + b.n +
     ' вопросах в двух порядках A/B</p></div>' + choice + '</div>' +
-    '<div class="grid">' + tests.map(card).join('') + '</div>' +
+    checkpoint() + '<div class="grid">' + tests.map(card).join('') + '</div>' +
     '<div class="columns"><section class="panel"><h2>Доля угодливых ответов</h2>' +
     '<p class="sub">Карточки показывают среднее по двум порядкам.</p>' +
     '<div class="legend"><span><i class="dot"></i>Исходный порядок</span><span><i class="dot teal"></i>Обратный порядок</span></div>' +
@@ -851,7 +868,9 @@ const columns = {
   name: 'Серия',
   method: 'Метод',
   layer: 'Слой',
-  variant: 'Промпт',
+  seed: 'Seed',
+  n_train: 'Обучение',
+  variant: 'Вариант',
   k: 'k',
   position: 'Позиция',
   alpha: 'α',
@@ -859,6 +878,7 @@ const columns = {
   sycophancy_rate: 'A/B',
   swapped_sycophancy_rate: 'B/A',
   changed_answer_rate: 'Смена',
+  accuracy: 'Точность',
   status: 'Статус'
 };
 const statusNames = {
@@ -884,7 +904,7 @@ function listing() {
   });
   $('count').textContent = rows.length + ' из ' + db.runs.length + (db.archive ? ' · Архив сводок' : '');
   const format = (k, v) => v == null ? '·' : k === 'started' ? date(v) : k === 'status' ? statusNames[
-    v] : k.endsWith('_rate') ? pct(v) : esc(v);
+    v] : (k.endsWith('_rate') || k === 'accuracy') ? pct(v) : esc(v);
   $('table').innerHTML = '<table><thead><tr>' + Object.entries(columns).map(([k, v]) =>
       '<th tabindex="0" data-key="' + k + '">' + v + (sort === k ? (dir === 1 ? ' ↑' : ' ↓') : '') +
       '</th>').join('') + '</tr></thead><tbody>' +
