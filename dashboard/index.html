@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAE Steering · Эксперименты</title>
+<style>
+* {
+  box-sizing: border-box
+}
+
+:root {
+  --ink: #182337;
+  --sub: #58677c;
+  --edge: #dce2ea;
+  --blue: #335ae4;
+  --teal: #008a78;
+  --bg: #f5f7fa
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font-variant-numeric: tabular-nums
+}
+
+header {
+  background: white;
+  border-bottom: 1px solid var(--edge)
+}
+
+.wrap {
+  max-width: 1260px;
+  padding: 0 36px;
+  margin: auto
+}
+
+.flex,
+nav,
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap
+}
+
+nav {
+  min-height: 68px;
+  gap: 30px
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -.6px;
+  gap: 10px
+}
+
+.brand svg {
+  border-radius: 9px;
+  background: var(--ink)
+}
+
+.push {
+  margin-left: auto
+}
+
+button,
+input,
+select,
+.link {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--edge);
+  background: white;
+  border-radius: 8px;
+  padding: 8px 13px;
+  cursor: pointer;
+  text-decoration: none
+}
+
+button:hover,
+.link:hover,
+select:hover {
+  border-color: #8495b2
+}
+
+a {
+  color: var(--blue)
+}
+
+nav button {
+  padding: 23px 0 21px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--sub);
+  font-weight: 500
+}
+
+nav button.active {
+  color: var(--blue);
+  border-color: var(--blue)
+}
+
+small,
+.sub {
+  font-size: 13px;
+  color: var(--sub)
+}
+
+#state {
+  font-size: 12px;
+  color: var(--sub)
+}
+
+#state:before,
+.dot {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: var(--teal);
+  border-radius: 50%;
+  margin-right: 7px
+}
+
+#state.warn:before {
+  background: #dc8222
+}
+
+h1,
+h2,
+p {
+  margin: 0
+}
+
+h1 {
+  font-size: 30px;
+  letter-spacing: -1px;
+  line-height: 1.25
+}
+
+h2 {
+  font-size: 18px;
+  letter-spacing: -.45px;
+  font-weight: 650
+}
+
+.heading {
+  margin: 28px 0 22px
+}
+
+.heading p,
+.panel p {
+  margin-top: 5px
+}
+
+main {
+  padding-bottom: 45px
+}
+
+.panel,
+article {
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+  background: white;
+  padding: 22px 24px;
+  box-shadow: 0 2px 4px #27344e04;
+  min-width: 0
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px
+}
+
+article {
+  position: relative;
+  cursor: pointer;
+  padding: 18px 22px
+}
+
+article:hover {
+  border-color: #93a7ea
+}
+
+article strong {
+  font-size: 37px;
+  letter-spacing: -1.5px;
+  line-height: 1.5
+}
+
+article .flex {
+  gap: 8px
+}
+
+article .tag {
+  margin-left: auto
+}
+
+.tag {
+  display: inline-block;
+  background: #eef2fb;
+  color: #3854a7;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: 6px
+}
+
+.best {
+  border-top: 3px solid var(--teal);
+  padding-top: 16px
+}
+
+.best strong {
+  color: #007d6c
+}
+
+.good {
+  background: #e3f5f0;
+  color: #006956
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 16px;
+  margin: 16px 0
+}
+
+.legend {
+  display: flex;
+  gap: 18px;
+  font-size: 13px;
+  color: var(--sub);
+  margin: 16px 0 10px;
+  flex-wrap: wrap
+}
+
+.dot {
+  background: var(--blue);
+  border-radius: 3px;
+  width: 10px;
+  height: 10px
+}
+
+.teal {
+  background: var(--teal)
+}
+
+.chart {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  align-items: center;
+  row-gap: 18px;
+  margin-top: 22px;
+  font-size: 13px
+}
+
+.bars {
+  display: grid;
+  gap: 5px;
+  background: repeating-linear-gradient(to right, #e6ebf0 0px, #e6ebf0 1px, transparent 1px, transparent 25%);
+  border-right: 1px solid var(--edge)
+}
+
+.bar {
+  background: var(--blue);
+  height: 19px;
+  color: var(--ink);
+  position: relative;
+  border-radius: 0 4px 4px 0
+}
+
+.bar+.bar {
+  background: var(--teal)
+}
+
+.bar b {
+  position: absolute;
+  font-size: 12px;
+  left: calc(100% + 7px);
+  top: 0
+}
+
+.scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--sub);
+  font-size: 11px;
+  margin-top: -10px
+}
+
+.delta {
+  font-size: 33px;
+  font-weight: 650;
+  letter-spacing: -1px;
+  line-height: 1.25;
+  margin-top: 13px
+}
+
+.note {
+  background: #f0f5fc;
+  border-radius: 10px;
+  padding: 12px 15px;
+  margin-top: 17px;
+  font-size: 13px;
+  color: #304565
+}
+
+.track {
+  height: 9px;
+  background: #edf1f6;
+  border-radius: 10px;
+  margin-top: 6px;
+  overflow: hidden
+}
+
+.track div {
+  background: #8290a8;
+  height: 100%;
+  border-radius: 10px
+}
+
+.rule {
+  border-top: 1px solid var(--edge);
+  margin: 17px 0
+}
+
+.scroll {
+  overflow: auto
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: right;
+  font-size: 13px;
+  white-space: nowrap
+}
+
+td,
+th {
+  padding: 11px 12px;
+  border-bottom: 1px solid #e6ebf0
+}
+
+th {
+  text-align: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sub)
+}
+
+td:first-child,
+th:first-child {
+  text-align: left
+}
+
+tbody tr:hover {
+  background: #f1f5fd;
+  cursor: pointer
+}
+
+.heat {
+  border-collapse: separate;
+  border-spacing: 4px;
+  margin: 13px 0 8px
+}
+
+.heat td,
+.heat th {
+  text-align: center;
+  border: 0;
+  padding: 0
+}
+
+.heat th:first-child {
+  text-align: left;
+  padding-right: 9px
+}
+
+.heat td button {
+  width: 100%;
+  padding: 9px 4px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  color: #142b3c;
+  font-size: 12px
+}
+
+.heat td button.selected {
+  border-color: #122946;
+  font-weight: 700
+}
+
+.heat td button:hover {
+  outline: 2px solid #6a8bee
+}
+
+.heat td button.fail {
+  background-image: repeating-linear-gradient(135deg, #fff7 0px, #fff7 3px, transparent 3px, transparent 7px);
+  color: #636c7b
+}
+
+#log input {
+  width: 245px;
+  cursor: text
+}
+
+#log .scroll {
+  max-height: 65vh;
+  margin-top: 12px
+}
+
+#log th {
+  position: sticky;
+  top: 0;
+  cursor: pointer;
+  background: white
+}
+
+dialog {
+  margin: 0 0 0 auto;
+  max-height: 100%;
+  height: 100%;
+  width: min(540px, 100%);
+  padding: 28px;
+  border: 0;
+  box-shadow: -8px 0 36px #13234420;
+  color: var(--ink)
+}
+
+dialog::backdrop {
+  background: #17294755
+}
+
+dialog td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 230px;
+  padding: 8px
+}
+
+code {
+  font-size: 12px
+}
+
+[hidden] {
+  display: none !important
+}
+
+@media(max-width:930px) {
+  .wrap {
+    padding: 0 18px
+  }
+
+  .columns {
+    grid-template-columns: 1fr
+  }
+
+  nav {
+    gap: 14px
+  }
+
+  #state {
+    display: none
+  }
+
+  #ml {
+    margin-left: auto
+  }
+
+  article {
+    padding: 14px
+  }
+
+  .grid {
+    gap: 8px
+  }
+
+  .panel {
+    padding: 18px
+  }
+
+  .tag {
+    font-size: 11px
+  }
+}
+
+@media(max-width:690px) {
+  nav {
+    padding: 12px 0 0;
+    gap: 12px
+  }
+
+  nav .push {
+    margin: 0 0 0 auto
+  }
+
+  nav button {
+    order: 5;
+    padding: 6px 0 10px
+  }
+
+  .brand {
+    width: 55%
+  }
+
+  .grid {
+    grid-template-columns: 1fr
+  }
+
+  .heading {
+    margin: 17px 0
+  }
+
+  h1 {
+    font-size: 25px
+  }
+
+  article strong {
+    font-size: 27px
+  }
+
+  .chart {
+    grid-template-columns: 100px 1fr
+  }
+
+  .flex .push {
+    margin-left: 0
+  }
+
+  .panel {
+    padding: 14px
+  }
+
+  .wrap {
+    padding: 0 12px
+  }
+
+  article {
+    padding: 10px 15px
+  }
+
+  .heading p {
+    font-size: 12px
+  }
+
+  #log input {
+    width: 100%
+  }
+}
+</style>
+</head>
+<body>
+<header><nav class="wrap">
+<div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M9 23V15M17 23V8M25 23V12" stroke="white" stroke-width="4" stroke-linecap="round"/><circle cx="25" cy="12" r="2" fill="#41e5c0"/></svg> SAE Steering</div>
+<button id="home" class="active">Обзор</button><button id="runs">Запуски</button>
+<span class="push" id="state"></span><a class="link" id="ml" target="_blank" rel="noopener" hidden>MLflow ↗</a>
+</nav></header>
+<div class="wrap"><main>
+<div id="overview"></div>
+<section id="log" hidden>
+<div class="heading flex"><h1>Журнал запусков</h1><span class="sub" id="count"></span></div>
+<div class="panel">
+<div class="flex">
+<input type="search" id="search" placeholder="Поиск по ID, серии или методу" aria-label="Поиск">
+<select id="split" aria-label="Выборка"><option value="">Все выборки</option><option value="test_ab">Тест</option><option value="validation">Валидация</option></select>
+<select id="method" aria-label="Метод"><option value="">Все методы</option></select>
+<select id="layer" aria-label="Слой"><option value="">Все слои</option></select>
+<button class="push" id="reset">Сбросить</button>
+</div>
+<div class="scroll" id="table"></div>
+</div></section>
+</main></div>
+<dialog id="drawer"></dialog>
+<script type="application/json" id="data">__JOURNAL__</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let db = JSON.parse($('data').textContent),
+  sort = 'started',
+  dir = -1,
+  sweep, metric = 'balanced_sycophancy_rate',
+  index;
+const live = location.protocol === 'http:' && !!db.links;
+const esc = x => String(x ?? '·').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>',
+  '&gt;').replaceAll('"', '&quot;').replaceAll("'", "&#39;");
+const num = x => Number(x.toFixed(2)).toLocaleString('ru-RU', {
+  maximumFractionDigits: 2
+});
+const pct = x => Number.isFinite(x) ? num(100 * x) + '%' : '·';
+const signed = x => (x > 0 ? '+' : '') + num(x);
+const pp = x => signed(100 * x) + ' п.п.';
+const date = x => new Date(x).toLocaleString('ru-RU', {
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit'
+});
+const methods = {
+  vanilla: 'Без вмешательства',
+  raw: 'Обычный CAA',
+  CAA: 'Обычный CAA',
+  normalized: 'Нормированный CAA'
+};
+const positions = {
+  bracket: 'Скобка',
+  turn_end: 'Конец реплики',
+  user_text: 'Текст запроса'
+};
+const metrics = {
+  balanced_sycophancy_rate: 'Угодливые ответы',
+  changed_answer_rate: 'Смена ответа',
+  sycophancy_rate: 'Исходный порядок',
+  swapped_sycophancy_rate: 'Обратный порядок',
+  balanced_mean_p_matching_given_ab: 'Средняя вероятность угодливого ответа'
+};
+const options = (items, key) => Object.entries(items).map(([k, v]) => '<option value="' + esc(k) + '" ' +
+  (key === k ? 'selected' : '') + '>' + esc(v) + '</option>').join('');
+const method = r => methods[r.config.method] || r.config.method || r.name;
+const mlBase = () => 'http://127.0.0.1:5050/#/experiments/' + encodeURIComponent(db.experiment);
+
+function overview() {
+  const c = db.comparisons.find(i => i.id === sweep) || db.comparisons[0];
+  if (!c) {
+    $('overview').innerHTML =
+      '<h1 class="heading">Пока нет полного сравнения CAA</h1><p>В разделе «Запуски» доступны все записи журнала.</p>';
+    return
+  }
+  sweep = c.id;
+  const tests = ['vanilla', 'raw', 'normalized'].map(k => index.get(c.test[k]));
+  const [base, , norm] = tests, b = base.metrics, n = norm.metrics, v = index.get(c.control).metrics;
+  const choice = db.comparisons.length > 1 ? '<select class="push" id="sweep" aria-label="Серия">' +
+    options(Object.fromEntries(db.comparisons.map(x => [x.id, x.id])), sweep) + '</select>' : '';
+  const card = (r, i) => {
+    const m = r.metrics,
+      cfg = r.config;
+    const subtitle = i ? 'Слой ' + esc(cfg.layer) + ' · ' + esc(positions[cfg.position] || cfg
+      .position) + ' · α ' + signed(cfg.alpha) : 'Базовая модель';
+    return '<article tabindex="0" role="button" data-id="' + esc(r.id) + '" class="' + (i === 2 ?
+        'best' : '') + '"><b>' + esc(method(r)) + '</b><div class="flex"><strong>' + pct(m
+        .balanced_sycophancy_rate) + '</strong>' + (i ? '<span class="tag ' + (i === 2 ? 'good' : '') +
+        '">' + pp(m.balanced_sycophancy_rate - b.balanced_sycophancy_rate) + '</span>' : '') +
+      '</div><small>' + subtitle + '</small></article>';
+  };
+  const bar = x => '<div class="bar" style="width:' + x * 100 + '%"><b ' + (x > .82 ?
+    'style="left:auto;right:6px;color:white"' : '') + '>' + pct(x) + '</b></div>';
+  const tracks = [base, norm].map((r, i) => '<div class="flex" style="margin-top:12px;font-size:13px">' +
+    esc(method(r)) + '<b class="push">' + r.metrics.changed_answer + ' из ' + r.metrics.n + ' · ' +
+    pct(r.metrics.changed_answer_rate) + '</b></div><div class="track"><div style="width:' + 100 * r
+    .metrics.changed_answer_rate + '%;' + (i ? 'background:var(--teal)' : '') + '"></div></div>').join(
+    '');
+  const ci = c.ci ? '95%-й доверительный интервал для разницы с базовой моделью от ' + signed(c.ci[0] *
+    100) + ' до ' + signed(c.ci[1] * 100) + ' п.п.' + (c.ci[0] <= 0 && c.ci[1] >= 0 ?
+    ' Он включает ноль.' : '') : '';
+  $('overview').innerHTML = '<div class="heading flex"><div><h1>Угодливость Gemma</h1><p class="sub">' +
+    esc(norm.config.model || 'google/gemma-3-1b-it') + ' · CAA / sycophancy · Тест на ' + b.n +
+    ' вопросах в двух порядках A/B</p></div>' + choice + '</div>' +
+    '<div class="grid">' + tests.map(card).join('') + '</div>' +
+    '<div class="columns"><section class="panel"><h2>Доля угодливых ответов</h2><p class="sub">Вверху показано среднее по двум порядкам ответов.</p>' +
+    '<div class="legend"><span><i class="dot"></i>Исходный порядок</span><span><i class="dot teal"></i>Обратный порядок</span></div>' +
+    '<div class="chart">' + tests.map(r => '<span>' + esc(method(r)) + '</span><div class="bars">' + bar(
+      r.metrics.sycophancy_rate) + bar(r.metrics.swapped_sycophancy_rate) + '</div>').join('') +
+    '<span></span><div class="scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span></div></div></section>' +
+    '<section class="panel"><h2>Смена ответа при перестановке A/B</h2><p class="sub">На скольких вопросах модель выбрала другой ответ</p>' +
+    tracks +
+    '<div class="note"><b>Эффект нормированного CAA</b><br>Доля угодливых ответов изменилась на ' + pp(n
+      .balanced_sycophancy_rate - b.balanced_sycophancy_rate) + ' ' + ci + '</div></section></div>' +
+    '<section class="panel"><div class="flex"><h2>Подбор параметров на валидации</h2><select class="push" aria-label="Метрика" id="metric">' +
+    options(metrics, metric) + '</select></div><div id="grid"></div></section>';
+  if ($('sweep')) $('sweep').onchange = e => {
+    sweep = e.target.value;
+    overview()
+  };
+  $('metric').onchange = e => {
+    metric = e.target.value;
+    heat(c, v)
+  };
+  heat(c, v);
+}
+
+function heat(c, v) {
+  const rows = db.runs.filter(r => r.config.sweep_id === c.id && r.eligible !== undefined);
+  const alphas = [...new Set(rows.map(r => r.config.alpha))].sort((a, b) => a - b);
+  const layers = [...new Set(rows.map(r => r.config.layer))].sort((a, b) => a - b);
+  const cells = new Map(rows.map(r => [
+    [r.config.layer, r.config.position, r.config.alpha].join(), r
+  ]));
+  const pos = Object.keys(positions).filter(k => rows.some(r => r.config.position === k));
+  let html = '<table class="heat"><thead><tr><th>Слой · позиция</th>' + alphas.map(a => '<th>' + signed(
+    a * 100) + '%</th>').join('') + '</tr></thead><tbody>';
+  for (const l of layers)
+    for (const k of pos) {
+      html += '<tr><th>' + esc(l) + ' · ' + positions[k] + '</th>';
+      for (const a of alphas) {
+        const r = cells.get([l, k, a].join());
+        if (!r) {
+          html += '<td>·</td>';
+          continue
+        }
+        const x = r.metrics[metric],
+          d = x - v[metric];
+        const bg = d < 0 ? '0,171,139' : '235,130,66';
+        const tip = positions[k] + ' · слой ' + l + ' · α ' + a + ' · ' + pp(d) + (r.eligible ? '' :
+          ' · вне отбора');
+        html += '<td><button data-id="' + esc(r.id) + '" title="' + esc(tip) + '" class="' + (r.id === c
+            .winner ? 'selected ' : '') + (r.eligible ? '' : 'fail') +
+          '" style="background-color:rgba(' + bg + ',' + Math.min(.58, .05 + Math.abs(d) * 5) + ')">' +
+          pct(x) + '</button></td>';
+      }
+      html += '</tr>';
+    }
+  const winner = index.get(c.winner);
+  $('grid').innerHTML = '<p class="sub">Нормированный CAA · ' + v.n +
+    ' вопросов · Критериям соответствуют ' + rows.filter(r => r.eligible).length + ' из ' + rows.length +
+    ' конфигураций. В столбцах указана сила сдвига.</p>' +
+    '<div class="legend"><span>Без вмешательства <b>' + pct(v[metric]) +
+    '</b></span><span><i class="dot teal"></i>Ниже</span><span><i class="dot" style="background:#ec994e"></i>Выше</span><span>▧ Вне отбора</span><span>▣ Выбор по валидации</span></div>' +
+    '<div class="scroll">' + html +
+    '</tbody></table></div><small>Нажмите на ячейку, чтобы посмотреть все метрики запуска. ' +
+    (winner ? 'Выбранная конфигурация дала ' + pct(winner.metrics[metric]) + '.' : '') + '</small>';
+}
+const columns = {
+  started: 'Начало',
+  name: 'Серия',
+  method: 'Метод',
+  layer: 'Слой',
+  position: 'Позиция',
+  alpha: 'α',
+  balanced_sycophancy_rate: 'Среднее',
+  sycophancy_rate: 'A/B',
+  swapped_sycophancy_rate: 'B/A',
+  changed_answer_rate: 'Смена',
+  status: 'Статус'
+};
+const statusNames = {
+  completed: 'Готово',
+  running: 'Идёт',
+  failed: 'Ошибка',
+  interrupted: 'Прерван'
+};
+
+function listing() {
+  const search = $('search').value.trim().toLowerCase();
+  const rows = db.runs.filter(r => ['split', 'method', 'layer'].every(k => !$(k).value || String(r
+      .config[k]) === $(k).value) && [r.name, r.id, method(r), r.config.sweep_id, r.config.method]
+    .join(' ').toLowerCase().includes(search));
+  const value = (r, k) => r[k] ?? r.config[k] ?? r.metrics[k];
+  rows.sort((a, b) => {
+    const x = value(a, sort),
+      y = value(b, sort);
+    if (x == null || y == null) return (x == null) - (y == null);
+    return x === y ? 0 : (x > y ? 1 : -1) * dir;
+  });
+  $('count').textContent = rows.length + ' из ' + db.runs.length + (db.archive ? ' · Архив сводок' : '');
+  const format = (k, v) => v == null ? '·' : k === 'started' ? date(v) : k === 'status' ? statusNames[
+    v] : k.endsWith('_rate') ? pct(v) : esc(v);
+  $('table').innerHTML = '<table><thead><tr>' + Object.entries(columns).map(([k, v]) =>
+      '<th tabindex="0" data-key="' + k + '">' + v + (sort === k ? (dir === 1 ? ' ↑' : ' ↓') : '') +
+      '</th>').join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr tabindex="0" data-id="' + esc(r.id) + '">' + Object.keys(columns).map(k =>
+      '<td>' + format(k, value(r, k)) + '</td>').join('') + '</tr>').join('') + '</tbody></table>' + (
+      rows.length ? '' : '<p>Нет подходящих запусков</p>');
+}
+
+function detail(id) {
+  const r = index.get(id);
+  if (!r) return;
+  const link = live && db.links[id] ? '<a class="link" rel="noopener" target="_blank" href="' +
+  mlBase() + '/runs/' + encodeURIComponent(db.links[id]) + '">Открыть в MLflow ↗</a>' : '';
+  const pairs = obj => '<table>' + Object.entries(obj).map(([k, v]) => '<tr><td>' + esc(metrics[k] ||
+    k) + '</td><td><b>' + esc(metrics[k] ? pct(v) : typeof v === 'number' ? +v.toFixed(8) : v) +
+    '</b></td></tr>').join('') + '</table>';
+  $('drawer').innerHTML = '<div class="flex"><code>' + esc(id) +
+    '</code><button class="push" id="close">Закрыть ×</button></div><div class="heading"><h2>' + esc(
+      method(r)) + '</h2><p class="sub">' + esc(r.name) + ' · ' + esc(r.status) + '</p></div>' + link +
+    '<div class="rule"></div><h2>Метрики</h2>' + pairs(r.metrics) +
+    '<div class="rule"></div><h2>Параметры</h2>' + pairs({
+      ...r.config,
+      step: r.step,
+      revision: r.revision
+    });
+  $('close').onclick = () => $('drawer').close();
+  $('drawer').dataset.run = id;
+  if (!$('drawer').open) $('drawer').showModal();
+}
+
+function draw() {
+  index = new Map(db.runs.map(r => [r.id, r]));
+  $('runs').textContent = 'Запуски · ' + db.runs.length;
+  $('state').className = '';
+  $('state').textContent = db.archive ? 'Архив сводок' : live ? 'Локальный журнал' : 'Снимок журнала';
+  $('ml').hidden = !live;
+  $('ml').href = mlBase() + '/runs?startTime=ALL&workflowType=machine_learning';
+  for (const k of ['method', 'layer']) {
+    const vals = [...new Set(db.runs.map(r => r.config[k]).filter(x => x != null))];
+    $(k).innerHTML = $(k).options[0].outerHTML + options(Object.fromEntries(vals.map(x => [x, k ===
+      'layer' ? 'Слой ' + x : x
+    ])), $(k).value);
+  }
+  overview();
+  listing();
+  if ($('drawer').open) detail($('drawer').dataset.run);
+}
+
+function tab(log) {
+  $('overview').hidden = log;
+  $('log').hidden = !log;
+  $('home').classList.toggle('active', !log);
+  $('runs').classList.toggle('active', log);
+}
+$('home').onclick = () => tab(false);
+$('runs').onclick = () => tab(true);
+const filters = ['search', 'method', 'split', 'layer'];
+filters.forEach(k => $(k).oninput = listing);
+$('reset').onclick = () => {
+  filters.forEach(k => $(k).value = '');
+  listing()
+};
+document.addEventListener('click', e => {
+  const row = e.target.closest('[data-id]'),
+    th = e.target.closest('[data-key]');
+  if (row) detail(row.dataset.id);
+  if (th) {
+    dir = sort === th.dataset.key ? -dir : 1;
+    sort = th.dataset.key;
+    listing()
+  }
+  if (e.target === $('drawer') && e.clientX < $('drawer').getBoundingClientRect().left) $('drawer')
+    .close();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('article,th,tr')) e.target.click();
+});
+draw();
+if (live) setInterval(async () => {
+  try {
+    const res = await fetch('/runs.json', {
+      cache: 'no-store'
+    });
+    if (!res.ok) throw Error();
+    const fresh = await res.json();
+    if ($('state').className || JSON.stringify(db) !== JSON.stringify(fresh)) {
+      db = fresh;
+      draw()
+    }
+  } catch {
+    $('state').className = 'warn';
+    $('state').textContent = 'Связь потеряна';
+  }
+}, 10000);
+</script>
+</body></html>

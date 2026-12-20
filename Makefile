@@ -5,10 +5,10 @@ export RUN
 PYTHON ?= python3.12
 JOURNAL = $(PYTHON) -m sae_steering.journal
 
-.PHONY: help dev hooks check lint test doctor status smoke smoke-gemma baseline-caa steer-caa normalized-caa runs show export backup
+.PHONY: dashboard mlflow-sync help dev hooks check lint test doctor status smoke smoke-gemma baseline-caa steer-caa normalized-caa runs show export backup
 help:
 	@echo 'make dev | hooks | check | lint | test | doctor | status | smoke | smoke-gemma | baseline-caa | steer-caa | normalized-caa'
-	@echo 'make runs | backup | show RUN=<id> | export RUN=<id>'
+	@echo 'make dashboard | mlflow-sync | runs | backup | show RUN=<id> | export RUN=<id>'
 
 dev:
 	UV_PROJECT_ENVIRONMENT=.venv-dev uv sync --locked --only-group dev
@@ -65,3 +65,7 @@ show export:
 
 backup:
 	@$(JOURNAL) backup
+
+dashboard mlflow-sync:
+	uv sync --project dashboard --locked
+	dashboard/.venv/bin/python scripts/dashboard.py $(if $(filter mlflow-sync,$@),--sync)
