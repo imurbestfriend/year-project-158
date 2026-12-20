@@ -57,6 +57,12 @@ def read_history(root: Path) -> list[Row]:
         history = [read_run(db, row["id"]) for row in rows]
     for run in history:
         fields: tuple[str, ...] = FIELDS
+        if run["name"] == "cp3-eval":
+            variant = run["config"]["variant"]
+            run["config"].update(
+                train_swap=variant in ("swap", "both"), train_prefix=variant in ("prefix", "both")
+            )
+            fields += ("train_swap", "train_prefix")
         if run["name"].startswith("cp3-"):
             fields += (
                 "n_train",
@@ -70,6 +76,7 @@ def read_history(root: Path) -> list[Row]:
                 "test_sha256",
                 "probability_dtype",
                 "source_study",
+                "metric",
                 "control_version",
                 "sae_lens",
             )

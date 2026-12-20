@@ -133,7 +133,11 @@ def main(cache_id: str) -> None:
             if seed == 42 and train != study.train:
                 raise ValueError("Reference split changed")
             prompts = cm.prepare(study.tokenizer, val)
-            val_x = plain["bracket"].view(len(pool), 2, -1)[[q.index for q in val]].flatten(0, 1)
+            val_x = (
+                plain["bracket"]
+                .view(len(pool), 2, -1)[select_rows(plain["index"], [q.index for q in val])]
+                .flatten(0, 1)
+            )
 
             def measure(
                 method: str,

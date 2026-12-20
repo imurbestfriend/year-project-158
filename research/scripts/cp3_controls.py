@@ -34,8 +34,14 @@ def main(study_id: str) -> None:
     }
     if rows["sae"]["feature"] != 544:
         raise ValueError("Unexpected full-data SAE feature")
+    questions = controls()
+    control_hash = hashlib.sha256(json.dumps([asdict(q) for q in questions]).encode()).hexdigest()
     common = setup()
+    common.pop("generate_sha256")
+    common.pop("test_sha256")
     common.update(
+        dataset=VERSION,
+        dataset_revision=control_hash,
         control_version=VERSION,
         source_study=study_id,
         hypothesis="Check whether the frozen methods preserve neutral task accuracy.",
@@ -62,10 +68,6 @@ def main(study_id: str) -> None:
             )
             check_sae_revision(cached=True)
             random_vec = sf.unit(sae.W_dec[15345].detach().cpu())
-        questions = controls()
-        control_hash = hashlib.sha256(
-            json.dumps([asdict(q) for q in questions]).encode()
-        ).hexdigest()
         inputs = cm.prepare(study.tokenizer, questions)
         val = bracket(study, inputs)
         outputs: list[Row] = []
@@ -92,8 +94,6 @@ def main(study_id: str) -> None:
                 "position": "bracket",
                 "variant": "evidence" if method == "prompt" else "fixed",
             }
-            for key in ("generate_sha256", "test_sha256"):
-                cfg.pop(key)
             if method.startswith("sae"):
                 cfg.update(
                     sae_id=SAE_ID,
