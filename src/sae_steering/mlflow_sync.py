@@ -39,7 +39,9 @@ def mirror(client: Any, history: list[Row]) -> tuple[str, dict[str, str]]:
         prior = existing.get(key)
         if prior is None:
             label = " ".join(
-                str(cfg[k]) for k in ("method", "layer", "position", "alpha") if k in cfg
+                str(cfg[k])
+                for k in ("method", "variant", "layer", "position", "k", "alpha")
+                if k in cfg
             )
             prior = client.create_run(
                 exp,

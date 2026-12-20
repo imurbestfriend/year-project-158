@@ -57,7 +57,7 @@ mypy_path = "src"
 
 # The lightweight checks run without the model stack in .venv-dev.
 [[tool.mypy.overrides]]
-module = ["torch", "huggingface_hub", "sae_lens", "transformers", "safetensors.*", "mlflow", "mlflow.*"]
+module = ["numpy", "torch", "huggingface_hub", "sae_lens", "transformers", "safetensors.*", "mlflow", "mlflow.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
