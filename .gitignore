@@ -13,3 +13,11 @@ __pycache__/
 mlruns/
 mlartifacts/
 wandb/
+
+# Local tools, raw experiment data and large artifacts
+.venv-dev/
+.mypy_cache/
+/runs/
+/artifacts/
+.env.*
+!.env.example

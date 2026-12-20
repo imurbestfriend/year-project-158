@@ -26,6 +26,7 @@ eda = [
     "tokenizers",
 ]
 dev = [
+    "mypy>=2.5.0",
     "pre-commit",
     "pytest",
     "ruff",
@@ -47,3 +48,12 @@ extend-exclude = ["*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

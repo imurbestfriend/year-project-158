@@ -1,0 +1,55 @@
+# Lightweight tools live outside the model/Jupyter environment.
+DEV := .venv-dev/bin
+export PYTHONPATH := $(CURDIR)/src
+export RUN
+PYTHON ?= python3.12
+JOURNAL = $(PYTHON) -m sae_steering.journal
+
+.PHONY: help dev hooks check lint test doctor status smoke runs show export backup
+help:
+	@echo 'make dev | hooks | check | lint | test | doctor | status | smoke'
+	@echo 'make runs | backup | show RUN=<id> | export RUN=<id>'
+
+dev:
+	UV_PROJECT_ENVIRONMENT=.venv-dev uv sync --locked --only-group dev
+
+hooks: dev
+	$(DEV)/pre-commit install
+
+check: lint test
+	git diff --check
+	git diff --cached --check
+
+lint: dev
+	$(DEV)/ruff check src scripts tests
+	$(DEV)/ruff format --check src scripts tests
+	$(DEV)/mypy src scripts tests
+
+test: dev
+	$(DEV)/python -m pytest -q
+
+doctor:
+	@git status --short --branch
+	@$(PYTHON) --version
+	@uv --version
+	@uv lock --check --offline
+	@command -v gh >/dev/null && gh --version | head -1 || echo 'gh unavailable'
+	@command -v docker >/dev/null && docker compose version || echo 'Docker Compose unavailable'
+	@command -v nvidia-smi >/dev/null && nvidia-smi --query-gpu=name,memory.free,driver_version --format=csv || echo 'NVIDIA GPU unavailable'
+
+status: doctor
+	@git log -3 --oneline
+	@cat docs/STATUS.md
+	@$(JOURNAL) list
+
+smoke:
+	$(PYTHON) scripts/check_eda.py
+
+runs:
+	@$(JOURNAL) list
+
+show export:
+	@$(JOURNAL) $@ "$$RUN"
+
+backup:
+	@$(JOURNAL) backup
