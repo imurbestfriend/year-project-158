@@ -1,0 +1,65 @@
+from fastapi import APIRouter, Query
+
+from apps.api.dependencies import DB, Owner
+from apps.api.repositories import experiments as repo
+from apps.api.schemas import Comparison, Dataset, Method, MetricValue, Run, Score, Submission
+from apps.api.services import experiments as service
+
+router = APIRouter(tags=["Эксперименты"])
+
+
+@router.get("/experiments")
+def experiments(
+    db: DB,
+    method: Method | None = None,
+    dataset_version: Dataset | None = None,
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0, le=2147483647),
+) -> list[Run]:
+    """Получить страницу завершённых запусков по возрастанию ID."""
+    return [
+        Run.model_validate(r, from_attributes=True)
+        for r in repo.find(db, method, dataset_version, limit, offset)
+    ]
+
+
+@router.get("/experiments/{id}", responses={404: {"description": "Запуск не найден"}})
+def experiment(db: DB, id: str) -> Run:
+    """Посмотреть параметры запуска."""
+    return Run.model_validate(service.get(db, id), from_attributes=True)
+
+
+@router.get("/experiments/{id}/metrics", responses={404: {"description": "Запуск не найден"}})
+def metrics(db: DB, id: str) -> list[MetricValue]:
+    """Получить измеренные доли. Отсутствующие метрики пропускаются."""
+    return [
+        MetricValue.model_validate(m, from_attributes=True) for m in service.get(db, id).metrics
+    ]
+
+
+@router.get("/models/compare")
+def compare(
+    db: DB, metric: Score = "balanced_sycophancy_rate", dataset_version: Dataset | None = None
+) -> list[Comparison]:
+    """Среднее по запускам с выбранной метрикой для каждого метода и версии данных."""
+    return repo.compare(db, metric, dataset_version)
+
+
+@router.post("/experiments", status_code=201, responses={401: {"description": "Требуется JWT"}})
+def create(db: DB, user: Owner, data: Submission) -> Run:
+    """Опубликовать параметры и результаты завершённого эксперимента."""
+    return Run.model_validate(service.save(db, user, data), from_attributes=True)
+
+
+@router.delete(
+    "/experiments/{id}",
+    status_code=204,
+    responses={
+        401: {"description": "Требуется JWT"},
+        403: {"description": "Нет прав"},
+        404: {"description": "Запуск не найден"},
+    },
+)
+def delete(db: DB, user: Owner, id: str) -> None:
+    """Удалить свой запуск и его метрики."""
+    service.delete(db, user, id)
