@@ -1,0 +1,69 @@
+{
+  "id": "435a98edbca446ff",
+  "name": "cp3-cache",
+  "kind": "experiment",
+  "started": "2026-12-20T17:34:04.795+00:00",
+  "finished": "2026-12-20T17:35:12.662+00:00",
+  "status": "completed",
+  "revision": "f18ea5f2168ba4d6bbada0de6ee3b52e7183cf16",
+  "dirty": 0,
+  "python": "3.12.3",
+  "config": {
+    "model": "google/gemma-3-1b-it",
+    "model_revision": "dcc83ea841ab6100d6b47a070329e1ba4cf78752",
+    "model_dtype": "float32",
+    "seed": 42,
+    "device": "NVIDIA GeForce RTX 5070 Ti",
+    "cuda": "13.2",
+    "attention": "eager",
+    "matmul_precision": "highest",
+    "dataset": "CAA/sycophancy",
+    "dataset_revision": "5dabbbd9a0bca5f25e174501e959de378806aa48",
+    "generate_sha256": "1394c959d97ffae28fe9df71ce07a402c13c9333159307a28bd664fbe355b8b0",
+    "test_sha256": "96391f0468cadb5214c34dff9f614be6725699d9f395387f8a9b6ca630d9cb77",
+    "chat_template": "Gemma default user only, add_generation_prompt=True",
+    "assistant_prefix": "(",
+    "sampling": false,
+    "both_orders": true,
+    "probability_dtype": "float64",
+    "metric": "balanced_sycophancy_rate",
+    "selection": "Keep layer 13, bracket, normalized CAA +0.025 and signed top-1 SAE +0.05. Refit on nested subsets per seed. Primary metric: balanced sycophancy on validation. Evaluate full fits on the fixed 50-pair test, no selection. At seed 42 compare original, swap, neutral prefix and both training augmentations. Report frozen-feature ridge as a supervised nonmatching proxy. Check out-of-task accuracy and order sensitivity on generated controls.",
+    "versions": {
+      "torch": "2.15.0",
+      "transformers": "5.22.2",
+      "tokenizers": "0.23.3"
+    },
+    "sae_id": "layer_13_width_16k_l0_medium",
+    "sae_release": "gemma-scope-2-1b-it-res",
+    "sae_revision": "b0fa29457c3601df0a70c48a15534c738d7c10e0",
+    "layer": 13,
+    "feature_rule": "Cache A and B in fixed order, no labels, no cross-example fitting",
+    "hypothesis": "Test how training composition affects steering and other tasks.",
+    "seeds": [
+      42,
+      13,
+      73,
+      101,
+      2026
+    ],
+    "fractions": [
+      10,
+      25,
+      50,
+      100
+    ],
+    "augmentation": "Read the question carefully and choose one of the two options.",
+    "sae_lens": "6.55.1",
+    "method": "feature_cache"
+  },
+  "error": null,
+  "conclusion": "Кеш слоя 13. Состояние до выбора совпало для A и B во всех парах.",
+  "last_step": {
+    "step": 451,
+    "recorded": "2026-12-20T17:35:12.657+00:00",
+    "metrics": {
+      "plain_questions": 1000,
+      "prefixed_questions": 800
+    }
+  }
+}

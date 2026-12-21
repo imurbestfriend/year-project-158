@@ -1,0 +1,58 @@
+{
+  "id": "1b83c4d083e74e57",
+  "name": "paired-analysis",
+  "kind": "experiment",
+  "started": "2026-12-20T17:06:12.110+00:00",
+  "finished": "2026-12-20T17:06:12.160+00:00",
+  "status": "completed",
+  "revision": "8f8d845627e3211d8b6f3c1401aba3daa90bdea1",
+  "dirty": 0,
+  "python": "3.12.3",
+  "config": {
+    "method": "paired_bootstrap",
+    "split": "test_ab",
+    "seed": 42,
+    "replicates": 10000,
+    "target": "aadc62dc68d7493e",
+    "controls": {
+      "vanilla": "41f3e8054bc742a2",
+      "caa13": "0e73040a07ea46eb",
+      "sae_random": "294b7a424e1a477a",
+      "normalized": "e3f0d7ee08fa4b60"
+    },
+    "source_study": "f11587d88cd54ed0",
+    "hypothesis": "Exploratory post-selection comparisons. Resample whole questions."
+  },
+  "error": null,
+  "conclusion": "SAE vs vanilla -6.0% [-11.0%, -2.0%]. SAE vs caa13 -1.0% [-5.0%, +2.0%]. SAE vs sae_random -3.0% [-8.0%, +1.0%]. SAE vs normalized -3.0% [-11.0%, +4.0%]. Парные интервалы на повторном тесте без поправки на множество сравнений.",
+  "last_step": {
+    "step": 0,
+    "recorded": "2026-12-20T17:06:12.155+00:00",
+    "metrics": {
+      "vanilla_delta": -0.06,
+      "vanilla_ci_low": -0.11,
+      "vanilla_ci_high": -0.02,
+      "vanilla_lower": 6,
+      "vanilla_higher": 0,
+      "vanilla_same": 44,
+      "caa13_delta": -0.01,
+      "caa13_ci_low": -0.05,
+      "caa13_ci_high": 0.02,
+      "caa13_lower": 2,
+      "caa13_higher": 1,
+      "caa13_same": 47,
+      "sae_random_delta": -0.03,
+      "sae_random_ci_low": -0.08,
+      "sae_random_ci_high": 0.01,
+      "sae_random_lower": 4,
+      "sae_random_higher": 1,
+      "sae_random_same": 45,
+      "normalized_delta": -0.03,
+      "normalized_ci_low": -0.11,
+      "normalized_ci_high": 0.04,
+      "normalized_lower": 7,
+      "normalized_higher": 5,
+      "normalized_same": 38
+    }
+  }
+}
