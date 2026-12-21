@@ -46,7 +46,7 @@ AGENTS.md сохраняет контекст для следующей сесс
   и синхронизирует MLflow. Публичный импорт `from sae_steering.tracking import track`
   сохранён. Запуск журнала через `python -m sae_steering.tracking.cli` с `PYTHONPATH=src`.
 - Дашборд находится в `apps/dashboard/`, у него собственные pyproject и uv.lock.
-  В `apps/api/` пока только каркас каталогов. Проверки храни в соответствующем
+  В `apps/api/` находится FastAPI с PostgreSQL и Alembic. Проверки храни в соответствующем
   подкаталоге `tests/research/`, `tests/dashboard/` или `tests/api/`.
 - Для рабочих путей используй `src/sae_steering/paths.py`. В новых клонах хранилища
   создаются в `.local/`. При наличии только старых каталогов код продолжает читать их.
@@ -118,7 +118,12 @@ AGENTS.md сохраняет контекст для следующей сесс
 
 ## Состояние проекта
 
-Обновлено 20 декабря 2026 года. [План курса](https://docs.google.com/document/d/1vbG8f-xzMrpwzW1QNRwXJN7O58MgZocpN1LSIJT7f4E/edit?tab=t.0).
+- Чекпойнт 4. Зависимости API входят в группу `api` и подключены в `dev`.
+  Миграция 002 хранит снимок 16 запусков test_ab исследования 624673ca8ba44888.
+  Новые данные добавляй отдельной ревизией. На macOS проверены SQLite и временный
+  PostgreSQL. Docker отсутствует, запуск Compose ещё нужно проверить.
+
+Обновлено 22 декабря 2026 года. [План курса](https://docs.google.com/document/d/1vbG8f-xzMrpwzW1QNRwXJN7O58MgZocpN1LSIJT7f4E/edit?tab=t.0).
 
 ### Что готово
 

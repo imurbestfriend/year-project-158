@@ -1,0 +1,11 @@
+**
+!pyproject.toml
+!uv.lock
+!alembic.ini
+!apps/
+!apps/__init__.py
+!apps/api/
+!apps/api/**
+**/__pycache__/
+**/.env*
+**/.venv*/

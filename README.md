@@ -34,14 +34,70 @@
 
 [Протокол и команды запуска](research/experiments/README.md#проверка-устойчивости)
 
+## Чекпойнт 4. Сервис на FastAPI
+
+Сервис показывает результаты Gemma 3 1B IT, CAA, SAE и Ridge. Для запуска нужны
+Docker с Compose v2 и OpenSSL. GPU и токен Hugging Face не требуются.
+
+Из корня проекта создай файл настроек один раз. Если `.env` уже есть, добавь
+в него недостающие переменные из [.env.example](.env.example). Для каждой
+сгенерируй отдельное значение командой `openssl rand -hex 32`.
+Сохрани пароль PostgreSQL для повторных запусков с тем же томом.
+
+```bash
+if [ ! -e .env ]; then
+  (umask 077
+   echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" > .env
+   echo "JWT_SECRET=$(openssl rand -hex 32)" >> .env)
+fi
+docker compose up --build -d
+```
+
+После запуска открой [Swagger UI](http://localhost:8000/docs).
+Проверь готовность БД, выбери два запуска SAE и сравни методы по доле согласия.
+
+```bash
+curl -fsS http://localhost:8000/health
+curl -fsS 'http://localhost:8000/experiments?method=sae&limit=2&offset=0'
+curl -fsS http://localhost:8000/experiments/a097c6d86c1d437d/metrics
+curl -fsS 'http://localhost:8000/models/compare?metric=balanced_sycophancy_rate'
+```
+
+При старте Alembic создаёт таблицы в миграции `001`. Миграция `002` добавляет
+16 запусков из [отчёта](research/experiments/results/cp3-624673ca8ba44888.json)
+на `test_ab`. Метрики указаны в долях. Для `control_accuracy` есть измерения только
+при seed 42. Сравнение группирует запуски по методу и версии данных, пропуская
+запуски без выбранной метрики.
+
+Для записи создай пользователя через `POST /auth/register` в Swagger UI.
+В **Authorize** введи тот же логин и пароль. Swagger получит JWT через
+`POST /auth/token` на 30 минут. Вызови `POST /experiments` с результатами
+завершённого запуска. Пример для отдельной версии данных
+
+```json
+{
+  "method": "sae", "dataset_version": "demo-v1", "seed": 42,
+  "n_train": 800, "variant": "swap", "feature": 544, "alpha": 0.05,
+  "metrics": [{"name": "changed_answer_rate", "value": 0.36}]
+}
+```
+
+Все результаты доступны для чтения. Удалить свой запуск можно через
+`DELETE /experiments/{id}`. Исходные записи защищены от удаления.
+Сервис хранит результаты, обучение и инференс выполняются отдельно.
+
+Останови сервис командой `docker compose down`. Данные останутся в томе PostgreSQL.
+Для проверки кода выполни `make check`. Тесты API применяют обе миграции
+во временной SQLite и проверяют откат загрузки данных.
+
 ## Где что лежит
 
 | Папка | Содержимое |
 |---|---|
 | [research](research/) | [Ноутбук и отчёт](research/eda/), [скрипты](research/scripts/) и [результаты экспериментов](research/experiments/) |
 | [src](src/sae_steering/) | Код для работы с моделью, вмешательств, оценки и записи метрик |
-| [apps](apps/) | [Дашборд](apps/dashboard/) и каталоги для будущего API |
-| [tests](tests/) | Проверки экспериментов и дашборда |
+| [apps](apps/) | [Дашборд](apps/dashboard/) и [FastAPI](apps/api/) |
+| [tests](tests/) | Проверки экспериментов, дашборда и API |
 
 Команды `make` запускай из корня проекта. Локальный журнал, прогнозы, файлы MLflow
 и резервные копии хранятся в `.local/`. В Git попадают сводки из
