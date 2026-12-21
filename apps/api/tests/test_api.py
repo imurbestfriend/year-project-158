@@ -7,9 +7,9 @@ from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 
-from apps.api.db import engine
-from apps.api.main import app
-from apps.api.services.auth import settings
+from app.db import engine
+from app.main import app
+from app.services.auth import settings
 
 
 @pytest.fixture

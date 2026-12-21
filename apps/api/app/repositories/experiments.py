@@ -3,8 +3,8 @@ from collections.abc import Sequence
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from apps.api.db import Experiment, Metric
-from apps.api.schemas import Comparison, Method, Score
+from app.db import Experiment, Metric
+from app.schemas import Comparison, Method, Score
 
 
 def find(

@@ -10,8 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from apps.api.db import DatabaseSettings, User
-from apps.api.schemas import Credentials, Token
+from app.db import DatabaseSettings, User
+from app.schemas import Credentials, Token
 
 
 class Settings(DatabaseSettings):

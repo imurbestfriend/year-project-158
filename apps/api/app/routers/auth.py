@@ -3,9 +3,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 
-from apps.api.dependencies import DB
-from apps.api.schemas import Account, Credentials, Token
-from apps.api.services import auth
+from app.dependencies import DB
+from app.schemas import Account, Credentials, Token
+from app.services import auth
 
 router = APIRouter(prefix="/auth", tags=["Авторизация"])
 

@@ -2,10 +2,9 @@
 !pyproject.toml
 !uv.lock
 !alembic.ini
-!apps/
-!apps/__init__.py
-!apps/api/
-!apps/api/**
+!app/
+!app/**
+!migrations/
+!migrations/**
 **/__pycache__/
 **/.env*
-**/.venv*/

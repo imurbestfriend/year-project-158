@@ -1,6 +1,6 @@
 # Lightweight tools live outside the model/Jupyter environment.
 DEV := .venv-dev/bin
-CODE := src research/scripts apps tests
+CODE := src research/scripts apps/dashboard tests
 export PYTHONPATH := $(CURDIR)/src
 export RUN CACHE STUDY CONTROLS
 PYTHON ?= python3.12
@@ -18,7 +18,12 @@ dev:
 hooks: dev
 	$(DEV)/pre-commit install
 
-check: lint test
+.PHONY: check-api
+check-api:
+	cd apps/api && uv sync --locked && uv run --locked ruff check . && uv run --locked ruff format --check .
+	cd apps/api && uv run --locked mypy app migrations tests && uv run --locked pytest -q
+
+check: lint test check-api
 	git diff --check
 	git diff --cached --check
 

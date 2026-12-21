@@ -4,8 +4,8 @@ from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
-from apps.api.db import User, session
-from apps.api.services.auth import authenticate
+from app.db import User, session
+from app.services.auth import authenticate
 
 DB = Annotated[Session, Depends(session)]
 oauth = OAuth2PasswordBearer(

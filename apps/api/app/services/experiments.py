@@ -3,8 +3,8 @@ from uuid import uuid4
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from apps.api.db import Experiment, Metric, User
-from apps.api.schemas import Submission
+from app.db import Experiment, Metric, User
+from app.schemas import Submission
 
 
 def get(db: Session, id: str) -> Experiment:

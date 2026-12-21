@@ -5,11 +5,11 @@ from fastapi import FastAPI, HTTPException
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
-from apps.api.db import Experiment, engine
-from apps.api.dependencies import DB
-from apps.api.routers import auth, experiments
-from apps.api.schemas import Health, Info
-from apps.api.services.auth import settings
+from app.db import Experiment, engine
+from app.dependencies import DB
+from app.routers import auth, experiments
+from app.schemas import Health, Info
+from app.services.auth import settings
 
 
 @asynccontextmanager

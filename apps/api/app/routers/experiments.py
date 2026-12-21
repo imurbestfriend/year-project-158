@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Query
 
-from apps.api.dependencies import DB, Owner
-from apps.api.repositories import experiments as repo
-from apps.api.schemas import Comparison, Dataset, Method, MetricValue, Run, Score, Submission
-from apps.api.services import experiments as service
+from app.dependencies import DB, Owner
+from app.repositories import experiments as repo
+from app.schemas import Comparison, Dataset, Method, MetricValue, Run, Score, Submission
+from app.services import experiments as service
 
 router = APIRouter(tags=["Эксперименты"])
 
