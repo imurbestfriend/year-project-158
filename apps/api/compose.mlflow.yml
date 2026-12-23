@@ -1,0 +1,13 @@
+# Optional bridge to a loopback-only MLflow server on Linux or WSL.
+services:
+  api:
+    environment:
+      LAB_TRACKING_URL: http://127.0.0.1:5050
+      LAB_TRACKING_SOCKET: /run/mlflow.sock
+    volumes:
+      - type: bind
+        source: ./.mlflow/tracking.sock
+        target: /run/mlflow.sock
+        read_only: true
+        bind:
+          create_host_path: false

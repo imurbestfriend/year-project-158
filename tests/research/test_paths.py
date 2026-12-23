@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from sae_steering.paths import artifacts_dir, backups_dir, mlflow_dir, runs_dir
+from sae_steering.paths import artifacts_dir, backups_dir, mlflow_dir, runs_dir, tracking_root
 from sae_steering.tracking import track
-from sae_steering.tracking.dashboard import read_history
+from sae_steering.tracking.reporting import read_history
 
 
 def test_new_and_legacy_storage(tmp_path: Path) -> None:
@@ -49,3 +49,13 @@ def test_diverged_and_broken_storage_are_not_silently_ignored(tmp_path: Path) ->
     (tmp_path / "mlruns").symlink_to(".local/artifacts")
     with pytest.raises(RuntimeError, match="Broken storage"):
         artifacts_dir(tmp_path)
+
+
+def test_tracking_root_for_worktree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("STEERING_ROOT", str(tmp_path))
+    with pytest.raises(ValueError, match="STEERING_ROOT"):
+        tracking_root()
+    (tmp_path / "src/sae_steering").mkdir(parents=True)
+    assert tracking_root() == tmp_path
+    monkeypatch.delenv("STEERING_ROOT")
+    assert tracking_root() == Path(__file__).resolve().parents[2]

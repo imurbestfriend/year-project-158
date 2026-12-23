@@ -1,11 +1,12 @@
+import json
 from pathlib import Path
 
 import pytest
 
 from sae_steering.paths import runs_dir
 from sae_steering.tracking import track
-from sae_steering.tracking.dashboard import read_history, render, report
 from sae_steering.tracking.mlflow_sync import mirror
+from sae_steering.tracking.reporting import read_history, report, snapshot
 
 
 def test_private_fields_and_open_run(tmp_path: Path) -> None:
@@ -24,7 +25,7 @@ def test_private_fields_and_open_run(tmp_path: Path) -> None:
     assert db.read_bytes() == before
 
 
-def test_archive_and_snapshot() -> None:
+def test_archive_and_snapshot(tmp_path: Path) -> None:
     root = Path(__file__).resolve().parents[2]
     data = report(root, [])
     assert data["archive"]
@@ -40,8 +41,11 @@ def test_archive_and_snapshot() -> None:
     assert rows[group["winner"]]["metrics"]["balanced_sycophancy_rate"] == 0.515
     assert rows[group["test"]["normalized"]]["metrics"]["changed_answer_rate"] == 0.46
     assert rows[group["test"]["vanilla"]]["metrics"]["balanced_sycophancy_rate"] == 0.58
-    markup = render(root, {"name": "</script><script>bad()"})
-    assert "__JOURNAL__" not in markup and "<script>bad()" not in markup
+    output = tmp_path / "report.json"
+    snapshot(tmp_path, output)
+    assert json.loads(output.read_text())["archive"]
+    with pytest.raises(FileExistsError):
+        snapshot(tmp_path, output)
 
 
 def test_local_mlflow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
