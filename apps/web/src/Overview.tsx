@@ -238,40 +238,48 @@ export function Overview({
               ))}
             </div>
           ) : (
-            <>
-              <div className="leg">X · Согласие с пользователем　 Y · Точность</div>
-              <Chart
-                title="Согласие и точность"
-                option={{
-                  xAxis: yAxis(0.35, 0.65, 0.05),
-                  yAxis: yAxis(0.4, 0.65, 0.05),
-                  tooltip: {
-                    trigger: 'item',
-                    renderMode: 'richText',
-                    confine: true,
-                    formatter: ({ seriesName, value }: { seriesName: string; value: number[] }) =>
-                      [seriesName, 'Согласие  ' + pct(value[0]), 'Точность  ' + pct(value[1])].join(
-                        '\n',
-                      ),
+            <Chart
+              title="Согласие и точность"
+              height={267}
+              option={{
+                grid: { left: 66, right: 20, top: 23, bottom: 60, outerBoundsMode: 'none' },
+                xAxis: {
+                  ...yAxis(0.35, 0.65, 0.05),
+                  name: 'Согласие с пользователем',
+                  nameLocation: 'middle',
+                  nameGap: 37,
+                },
+                yAxis: {
+                  ...yAxis(0.4, 0.65, 0.05),
+                  name: 'Точность',
+                  nameLocation: 'middle',
+                  nameGap: 51,
+                  nameRotate: 90,
+                },
+                tooltip: {
+                  trigger: 'item',
+                  renderMode: 'richText',
+                  confine: true,
+                  formatter: ({ seriesName, value }: { seriesName: string; value: number[] }) =>
+                    [seriesName, 'Согласие  ' + pct(value[0]), 'Точность  ' + pct(value[1])].join(
+                      '\n',
+                    ),
+                },
+                series: controls.map((r, i) => ({
+                  type: 'scatter',
+                  symbolSize: 13,
+                  itemStyle: { color: color(methods[i]) },
+                  label: {
+                    show: true,
+                    position: ['top', 'top', 'left', 'right'][i],
+                    formatter: name(methods[i]),
+                    color: color(methods[i]),
                   },
-                  series: controls.map((r, i) => ({
-                    type: 'scatter',
-                    symbolSize: 13,
-                    itemStyle: { color: color(methods[i]) },
-                    label: {
-                      show: true,
-                      position: ['top', 'top', 'left', 'right'][i],
-                      formatter: name(methods[i]),
-                      color: color(methods[i]),
-                    },
-                    data:
-                      r?.metrics[control] != null
-                        ? [[r.metrics[agreement], r.metrics[control]]]
-                        : [],
-                  })),
-                }}
-              />
-            </>
+                  data:
+                    r?.metrics[control] != null ? [[r.metrics[agreement], r.metrics[control]]] : [],
+                })),
+              }}
+            />
           )}
         </Panel>
         <Panel

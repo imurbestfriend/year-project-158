@@ -120,7 +120,9 @@ function App() {
           <div className="logo">
             <Layers size={19} />
           </div>
-          Steering Lab
+          <span>
+            Проект 158<small>НИУ ВШЭ · 2026/27</small>
+          </span>
         </a>
         <div className="navtitle">Исследование</div>
         <nav>
@@ -149,12 +151,6 @@ function App() {
             ) : null,
           )}
         </nav>
-        <div className="sidefoot">
-          <div className="project">158</div>
-          <div>
-            Проект 158<small>НИУ ВШЭ · 2026/27</small>
-          </div>
-        </div>
       </aside>
       <div className="workspace">
         <header className="top">
@@ -168,7 +164,7 @@ function App() {
           >
             <PanelLeft />
           </Button>
-          <span className="crumb">Steering Lab</span>
+          <span className="crumb">Проект 158</span>
           <ChevronRight className="crumb" size={14} />
           <b>{title}</b>
           <div className="spacer" />

@@ -76,7 +76,14 @@ export function Chart({
           ...Object.fromEntries(
             ['xAxis', 'yAxis'].map((key) => {
               const axis = option[key] as { axisLabel?: object }
-              return [key, { ...axis, axisLabel: { ...axis.axisLabel, color: v('muted') } }]
+              return [
+                key,
+                {
+                  ...axis,
+                  nameTextStyle: { color: v('muted'), fontSize: 12 },
+                  axisLabel: { ...axis.axisLabel, color: v('muted') },
+                },
+              ]
             }),
           ),
         },
