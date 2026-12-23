@@ -3,7 +3,7 @@ import { init, use, type EChartsCoreOption } from 'echarts/core'
 import { LineChart, BarChart, ScatterChart } from 'echarts/charts'
 import { TooltipComponent, GridComponent, LegendComponent } from 'echarts/components'
 import { SVGRenderer } from 'echarts/renderers'
-import { pct } from './data'
+import { pct } from '../lib/research'
 use([
   LineChart,
   BarChart,

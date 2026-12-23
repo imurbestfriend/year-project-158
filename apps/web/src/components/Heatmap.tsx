@@ -1,4 +1,5 @@
-import { type Run, pct, agreement } from './data'
+import type { Run } from '../api/lab'
+import { sweep, pct, agreement } from '../lib/research'
 export function Heatmap({
   runs,
   select,
@@ -29,7 +30,7 @@ export function Heatmap({
             </tr>
           </thead>
           <tbody>
-            {[6, 13, 20].map((l) => (
+            {sweep.layers.map((l) => (
               <tr key={l}>
                 <th>{l}</th>
                 {alpha.map((a) => {

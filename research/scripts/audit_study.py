@@ -11,7 +11,7 @@ from sae_steering.evaluation import caa
 from sae_steering.evaluation.caa_protocol import eligible
 from sae_steering.paths import RESULTS, runs_dir
 from sae_steering.tracking import project_root
-from sae_steering.tracking.dashboard import read_history, summary
+from sae_steering.tracking.reporting import read_history, summary
 
 REF = "2fdaca45b9f24967"
 type Row = dict[str, Any]

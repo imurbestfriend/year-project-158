@@ -1,4 +1,4 @@
-import { useEffect, useState, useEffectEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
 import {
@@ -19,11 +19,14 @@ import {
   BookText,
 } from 'lucide-react'
 import { Button } from './components/ui/button'
-import { Overview, type Curve } from './Overview'
-import { Catalog } from './Catalog'
-import { Playground } from './Playground'
-import { type Run } from './data'
-import './style.css'
+import { Overview } from './pages/Overview'
+import { Catalog } from './pages/Catalog'
+import { Playground } from './pages/Playground'
+import { preferred } from './lib/research'
+import { useResearch } from './api/useResearch'
+import './styles/base.css'
+import './styles/plots.css'
+import './styles/layout.css'
 const links = [
   ['overview', 'Обзор', LayoutDashboard],
   ['runs', 'Эксперименты', FlaskConical],
@@ -35,51 +38,13 @@ const path = () => links.find((l) => l[0] === location.hash.slice(1)) ?? links[0
 const navigate = (s: string) => {
   location.hash = s
 }
-const preferred = (runs: Run[]) =>
-  runs
-    .filter((r) => r.source === 'cp3' && r.seed === 42)
-    .sort((a, b) => b.method.localeCompare(a.method))
-    .map((r) => r.id)
-async function get<T>(key: string): Promise<T> {
-  const res = await fetch('/api/lab/' + key, {
-    cache: 'no-store',
-    signal: AbortSignal.timeout(9000),
-  })
-  if (!res.ok) throw Error(res.statusText)
-  return res.json()
-}
 function App() {
   const [[page, title], setPage] = useState(path)
-  const [runs, setRuns] = useState<Run[]>([]),
-    [curves, setCurves] = useState<Curve[]>([]),
-    [selected, setSelected] = useState<string[]>([])
-  const [curveError, setCurveError] = useState(false)
-  const [error, setError] = useState(false),
-    [busy, setBusy] = useState(true),
-    [date, setDate] = useState('')
+  const { runs, curves, selected, setSelected, curveError, error, busy, date, refresh } =
+    useResearch()
   const [dark, setDark] = useState(localStorage.theme === 'dark')
   const [mobile, setMobile] = useState(false),
     [collapsed, setCollapsed] = useState(false)
-  async function refresh() {
-    setBusy(true)
-    try {
-      const [data, lines] = await Promise.all([
-        get<Run[]>('runs'),
-        get<Curve[]>('learning-curves').catch(() => null),
-      ])
-      if (!Array.isArray(data) || !data.length) throw Error()
-      if (!runs.length) setSelected(preferred(data))
-      setRuns(data)
-      setCurveError(!lines)
-      if (lines) setCurves(lines)
-      setDate(new Date().toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' }))
-      setError(false)
-    } catch {
-      setError(true)
-    } finally {
-      setBusy(false)
-    }
-  }
   useEffect(() => {
     const change = () => {
       setPage(path())
@@ -88,16 +53,6 @@ function App() {
     }
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
-  }, [])
-  useEffect(() => {
-    void refresh()
-  }, [])
-  const poll = useEffectEvent(() => {
-    if (!document.hidden && !busy) void refresh()
-  })
-  useEffect(() => {
-    const timer = setInterval(() => poll(), 120000)
-    return () => clearInterval(timer)
   }, [])
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)

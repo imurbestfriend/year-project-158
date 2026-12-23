@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from ..paths import artifacts_dir, runs_dir
-from .dashboard import Row, metrics
+from .reporting import Row, metrics
 
 STATES = {
     "completed": "FINISHED",

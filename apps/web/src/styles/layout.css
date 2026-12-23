@@ -1,0 +1,159 @@
+@media (min-width: 851px) {
+  .mini .sidebar {
+    display: none;
+  }
+  .mini .workspace {
+    margin: 0;
+  }
+}
+@media (max-width: 1150px) {
+  .shell {
+    --width: 190px;
+  }
+  .tiles,
+  .plots {
+    gap: 10px;
+  }
+  .tiles article,
+  .plotpanel {
+    padding: 16px;
+  }
+  .sidebar {
+    padding: 0 7px;
+  }
+  .tilevalue svg {
+    max-width: 60px;
+  }
+  .plots {
+    grid-template-columns: 1fr 1fr;
+  }
+  .panelhead {
+    min-height: 88px;
+  }
+}
+@media (max-width: 850px) {
+  .sidebar {
+    display: none;
+  }
+  .opened .sidebar {
+    display: flex;
+    width: 224px;
+  }
+  .scrim {
+    position: fixed;
+    inset: 0;
+    background: #13141955;
+    z-index: 39;
+  }
+  .workspace {
+    margin: 0;
+  }
+  .top {
+    padding: 0 14px;
+  }
+  main {
+    padding: 22px 16px;
+  }
+  .tiles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .plots {
+    grid-template-columns: 1fr;
+  }
+  .panelhead {
+    min-height: 0;
+  }
+}
+@media (max-width: 600px) {
+  .titleblock {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .crumb,
+  .divider {
+    display: none;
+  }
+  .top {
+    gap: 4px;
+  }
+  .status {
+    font-size: 11px;
+  }
+  .tiles article {
+    padding: 13px;
+  }
+  .tilevalue svg {
+    max-width: 48px;
+  }
+  .leg {
+    gap: 10px;
+  }
+  .tilefoot {
+    font-size: 11px;
+  }
+  .method small {
+    font-size: 9px;
+  }
+  .playvals {
+    grid-template-columns: 1fr;
+  }
+  .playfields {
+    gap: 16px;
+  }
+  .tilevalue {
+    gap: 4px;
+  }
+  .playfields label {
+    flex-basis: 100%;
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.guide {
+  margin: auto;
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 14px;
+  padding: 24px;
+  width: min(535px, 94vw);
+  max-height: 88dvh;
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 56px #12102426;
+}
+.guide::backdrop {
+  background: #0c102557;
+}
+.guide h3 {
+  font-weight: 600;
+  margin-top: 18px;
+}
+.guide p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 10px 0;
+}
+.guide b {
+  color: var(--text);
+}
+@media (max-width: 1024px) {
+  .titleblock {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .actions {
+    flex-shrink: 1;
+  }
+}
+@media (max-width: 400px) {
+  .titleblock button {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+}

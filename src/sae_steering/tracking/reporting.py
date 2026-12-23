@@ -9,7 +9,7 @@ from statistics import fmean, stdev
 from typing import Any
 
 from ..evaluation.caa_protocol import eligible
-from ..paths import DASHBOARD, RESULTS, runs_dir
+from ..paths import RESULTS, runs_dir, tracking_root
 from .cli import read_run
 
 Row = dict[str, Any]
@@ -276,7 +276,16 @@ def report(root: Path, history: list[Row]) -> Row:
     }
 
 
-def render(root: Path, payload: Row) -> str:
-    template = (root / DASHBOARD / "index.html").read_text()
-    encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False).replace("<", r"\u003c")
-    return template.replace("__JOURNAL__", encoded)
+def snapshot(root: Path, output: Path) -> None:
+    """Export a portable report without starting a server or overwriting a file."""
+    encoded = json.dumps(report(root, read_history(root)), ensure_ascii=False, allow_nan=False)
+    with output.open("x", encoding="utf-8") as stream:
+        stream.write(encoded + "\n")
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("output", type=Path)
+    snapshot(tracking_root(), parser.parse_args().output)

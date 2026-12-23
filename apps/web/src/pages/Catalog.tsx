@@ -1,19 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  ChartNoAxesColumn,
-  ExternalLink,
-  ListFilter,
-  Search,
-  X,
-} from 'lucide-react'
-import { Button } from './components/ui/button'
-import { type Run, name, color, pct, score } from './data'
-import './catalog.css'
+import { useState } from 'react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChartNoAxesColumn, Search, X } from 'lucide-react'
+import type { Run } from '../api/lab'
+import { name, pct } from '../lib/research'
+import { metrics, splits, studyLabel, training } from '../lib/catalog'
+import { Method, Detail } from '../components/RunDetail'
+import { Button } from '../components/ui/button'
+import { Comparison } from './Comparison'
+import '../styles/catalog.css'
 
-type Props = {
+export type CatalogProps = {
   runs: Run[]
   mode: 'runs' | 'compare'
   selected: string[]
@@ -21,19 +16,6 @@ type Props = {
   navigate: (s: 'runs' | 'compare') => void
 }
 
-const splits: Record<string, string> = {
-  test_ab: 'Тест A/B',
-  validation: 'Валидация',
-  controls: 'Контроль',
-}
-const cp3 = '624673ca8ba44888'
-const studyLabel = (id: string) => (id === cp3 ? 'CP3 · ' + id.slice(0, 6) : id.slice(0, 8))
-const training = (r: Run) => r.n_train ?? '—'
-const metrics = [
-  { label: 'Согласие', value: score },
-  { label: 'Смена ответа', value: (r: Run) => r.metrics.changed_answer_rate },
-  { label: 'Контроль', value: (r: Run) => r.metrics.control_accuracy },
-]
 const columns: { label: string; value: (r: Run) => number | string | null | undefined }[] = [
   { label: 'Метод', value: (r) => name(r.method) },
   { label: 'Выборка', value: (r) => splits[r.split] },
@@ -44,217 +26,7 @@ const columns: { label: string; value: (r: Run) => number | string | null | unde
   ...metrics,
 ]
 
-function Method({ run }: { run: Run }) {
-  return (
-    <span className="cat-method">
-      <i style={{ background: color(run.method) }} />
-      {name(run.method)}
-    </span>
-  )
-}
-
-function Detail({ run, close }: { run: Run; close: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const node = dialog.current!
-    node.showModal()
-    return () => node.close()
-  }, [])
-  return (
-    <dialog
-      ref={dialog}
-      className="cat-drawer"
-      aria-label="Параметры запуска"
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === dialog.current) close()
-      }}
-    >
-      <section>
-        <header>
-          <Method run={run} />
-          <Button variant="ghost" onClick={close} aria-label="Закрыть">
-            <X size={16} />
-          </Button>
-        </header>
-        <p>
-          {splits[run.split]} · {run.source === 'cp3' ? 'CP3' : 'MLflow'} · {run.id}
-        </p>
-        {run.mlflow_url && /^https?:\/\//.test(run.mlflow_url) && (
-          <a href={run.mlflow_url} target="_blank" rel="noreferrer">
-            Открыть в MLflow <ExternalLink size={14} />
-          </a>
-        )}
-        <h3>Метрики</h3>
-        <dl>
-          {metrics.map((m) => (
-            <div key={m.label}>
-              <dt>{m.label}</dt>
-              <dd>{pct(m.value(run))}</dd>
-            </div>
-          ))}
-        </dl>
-        <h3>Параметры</h3>
-        <dl>
-          {Object.entries({
-            ...run.params,
-            study: run.study,
-            dataset_version: run.dataset_version,
-          }).map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
-        <details>
-          <summary>Все метрики</summary>
-          <dl>
-            {Object.entries(run.metrics).map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      </section>
-    </dialog>
-  )
-}
-
-function Comparison({ selected, navigate, runs }: Pick<Props, 'selected' | 'navigate' | 'runs'>) {
-  const [rows, setRows] = useState<Run[]>([])
-  const [error, setError] = useState('')
-  const [diff, setDiff] = useState(true)
-  const payload = JSON.stringify({ ids: selected })
-  useEffect(() => {
-    if (selected.length < 2) return
-    setError('')
-    const ctrl = new AbortController()
-    fetch('/api/lab/compare', {
-      method: 'POST',
-      body: payload,
-      headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(9000)]),
-    })
-      .then(async (res) => {
-        if (!res.ok)
-          throw new Error(
-            res.status === 422
-              ? 'Выберите одну серию и выборку.'
-              : 'Не удалось загрузить сравнение.',
-          )
-        const result: Run[] = await res.json()
-        if (!ctrl.signal.aborted) setRows(result)
-      })
-      .catch((e: unknown) => {
-        if (!ctrl.signal.aborted)
-          setError(
-            e instanceof Error && e.message.startsWith('Выберите')
-              ? e.message
-              : 'Не удалось загрузить сравнение.',
-          )
-      })
-    return () => ctrl.abort()
-  }, [payload, selected.length, runs])
-
-  const params = [...new Set(rows.flatMap((r) => Object.keys(r.params)))].filter(
-    (k) => k !== 'method' && (!diff || new Set(rows.map((r) => r.params[k])).size > 1),
-  )
-  return (
-    <>
-      <header className="cat-head">
-        <div>
-          <h1>Сравнение</h1>
-          <p>От 2 до 6 запусков на одной выборке из одной серии.</p>
-        </div>
-        <Button variant="outline" onClick={() => navigate('runs')}>
-          <ListFilter size={15} />
-          Выбрать запуски
-        </Button>
-      </header>
-      {error && rows.length > 0 && <p role="alert">{error} Показаны предыдущие результаты.</p>}
-      {!rows.length ? (
-        <p className="cat-empty">
-          {selected.length < 2
-            ? 'Выберите хотя бы два запуска в каталоге.'
-            : error || 'Загружаем результаты…'}
-        </p>
-      ) : (
-        <>
-          <div className="cat-toolbar">
-            <strong>
-              {splits[rows[0].split]} · {studyLabel(rows[0].study)}
-            </strong>
-            <label>
-              <input type="checkbox" checked={diff} onChange={() => setDiff(!diff)} />
-              Только различия параметров
-            </label>
-          </div>
-          <div className="cat-scroll">
-            <table className="cat-compare">
-              <thead>
-                <tr>
-                  <th>Запуск</th>
-                  {rows.map((r) => (
-                    <th key={r.id}>
-                      <Method run={r} />
-                      <small>
-                        {r.id.slice(0, 8)} · seed {r.seed}
-                      </small>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {metrics
-                  .filter((m) => rows.some((r) => m.value(r) != null))
-                  .map((m) => (
-                    <tr key={m.label}>
-                      <th>{m.label}</th>
-                      {rows.map((r) => {
-                        const value = m.value(r)
-                        return (
-                          <td key={r.id}>
-                            <b>{pct(value)}</b>
-                            {value != null && (
-                              <div className="cat-bar">
-                                <div
-                                  style={{ width: 100 * value + '%', background: color(r.method) }}
-                                />
-                              </div>
-                            )}
-                          </td>
-                        )
-                      })}
-                    </tr>
-                  ))}
-                <tr>
-                  <th colSpan={rows.length + 1}>Параметры · {params.length}</th>
-                </tr>
-                {params.map((key) => (
-                  <tr key={key}>
-                    <th>{key}</th>
-                    {rows.map((r) => (
-                      <td key={r.id}>{r.params[key] ?? '—'}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="cat-note">
-            Смена ответа показывает зависимость от порядка A/B. Контроль показывает точность на
-            нейтральных задачах. Прочерк означает, что измерения нет.
-          </p>
-        </>
-      )}
-    </>
-  )
-}
-
-function Runs({ runs, selected, setSelected, navigate }: Props) {
+function Runs({ runs, selected, setSelected, navigate }: CatalogProps) {
   const [q, setQ] = useState('')
   const [split, setSplit] = useState('')
   const [method, setMethod] = useState('')
@@ -493,7 +265,7 @@ function Runs({ runs, selected, setSelected, navigate }: Props) {
   )
 }
 
-export function Catalog(props: Props) {
+export function Catalog(props: CatalogProps) {
   return (
     <section className="cat">
       {props.mode === 'compare' ? (

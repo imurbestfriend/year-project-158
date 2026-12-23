@@ -45,9 +45,9 @@ AGENTS.md сохраняет контекст для следующей сесс
   направления, `evaluation` содержит метрики и протокол, `tracking` ведёт журнал
   и синхронизирует MLflow. Публичный импорт `from sae_steering.tracking import track`
   сохранён. Запуск журнала через `python -m sae_steering.tracking.cli` с `PYTHONPATH=src`.
-- Дашборд находится в `apps/dashboard/`, у него собственные pyproject и uv.lock.
+- В `apps/tracking/` находится сервер MLflow с собственными pyproject и uv.lock.
   В `apps/api/` находится FastAPI с PostgreSQL и Alembic. Проверки храни в соответствующем
-  подкаталоге `tests/research/`, `tests/dashboard/` или `apps/api/tests/`.
+  подкаталоге `tests/research/`, `tests/tracking/` или `apps/api/tests/`.
 - Для рабочих путей используй `src/sae_steering/paths.py`. В новых клонах хранилища
   создаются в `.local/`. При наличии только старых каталогов код продолжает читать их.
   При конфликте двух разных хранилищ сначала сверь базы и собери резервные копии.
@@ -123,26 +123,24 @@ AGENTS.md сохраняет контекст для следующей сесс
   Новые данные добавляй отдельной ревизией. На macOS проверены SQLite и временный
   PostgreSQL. Docker отсутствует, запуск Compose ещё нужно проверить.
 
-Обновлено 22 декабря 2026 года. [План курса](https://docs.google.com/document/d/1vbG8f-xzMrpwzW1QNRwXJN7O58MgZocpN1LSIJT7f4E/edit?tab=t.0).
+Обновлено 23 декабря 2026 года. [План курса](https://docs.google.com/document/d/1vbG8f-xzMrpwzW1QNRwXJN7O58MgZocpN1LSIJT7f4E/edit?tab=t.0).
 
 ### Что готово
 
-- После рефакторинга сверены 199 запусков, 10 736 шагов журнала и 16 129 значений
-  метрик MLflow. Совпали 327 контрольных сумм и все ссылки дашборда на запуски.
-  Исторические сводки и файлы экспериментов сохраняют пути на момент запуска.
-
-- `make dashboard` запускает локальную сводку на 8765 и MLflow на 5050 из отдельного
-  окружения `apps/dashboard/.venv`. Проверь `systemctl --user is-active sae-steering-dashboard`
-  перед повторным запуском. Для остановки временной службы используй
-  `systemctl --user stop sae-steering-dashboard`. Команду в терминале останавливает Ctrl+C.
-- Источник данных остаётся в `.local/runs/journal.sqlite3`. Каждые 10 секунд сервер проверяет
-  изменения и копирует метрики в `.local/mlflow/tracking.db` с тегом `journal_id`.
-  Для разового импорта при остановленном сервере выполни `make mlflow-sync`.
-  Новые поля конфигурации для показа добавляй в FIELDS после проверки на секреты.
-  Для снимка без сервера выполни `PYTHONPATH=src python3.12 apps/dashboard/server.py --snapshot report.html`
-  с новым именем файла. В Git снимки и базы не добавляй.
-- Для проверки импорта на временной базе выполни `make test-dashboard`.
-  При первом импорте в WSL совпали 141 запуск, 7382 шага и 11118 исходных значений метрик.
+- `make mlflow` запускает только MLflow на 127.0.0.1:5050. `make mlflow-sync` делает
+  разовый импорт. Сервер блокирует повторный импорт через sync.lock. Для временного
+  тестового сервера можно изменить MLFLOW_PORT. Не запускай его на рабочей базе.
+- Юнит WSL sae-steering-mlflow работает из experiment-lab с STEERING_ROOT, указывающим
+  на соседний year-project-158. Перед запуском проверяй systemctl --user is-active sae-steering-mlflow.
+  Переменную STEERING_ROOT учитывают сервер и экспорт сводки, но не запись новых экспериментов.
+  Запускай эксперименты в клоне с журналом. Сохраняй симлинки runs и mlruns.
+- Журнал .local/runs/journal.sqlite3 синхронизируется в .local/mlflow/tracking.db
+  каждые 10 секунд. Перед рефакторингом сохранены 297 запусков и 22 848 значений метрик.
+  Резервные копии, прежний HTML и контрольные суммы лежат в .local/backups/pre-refactor-7ycW4v.
+- `make test-tracking` проверяет импорт во временную SQLite. Для JSON без сервера используй
+  `PYTHONPATH=src python3.12 -m sae_steering.tracking.reporting report.json` с новым именем.
+  При запуске из worktree укажи STEERING_ROOT для доступа к исходному журналу.
+  Не публикуй локальные базы и снимки.
 
 - [PR №4](https://github.com/imurbestfriend/year-project-158/pull/4) объединил EDA и
   структуру проекта в main. Общий ноутбук лежит в [EDA](research/eda/EDA.ipynb).
@@ -222,14 +220,14 @@ AGENTS.md сохраняет контекст для следующей сесс
 1. Обсудить с куратором [чекпойнт 3](https://docs.google.com/document/d/1fhZswy6sOj9gLSVMebSQ2Nd0xsnaze-0jPAzo27hdAA/edit),
    ключевую метрику и адаптацию Research. Гипотеза о стабильном преимуществе SAE
    без снижения качества на других задачах пока не подтверждена.
-2. Для будущего API брать сохранённые результаты без повторного запуска GPU.
+2. Согласовать с командой проверку чистого запуска через Compose и загрузку демоданных.
 3. Параллельно согласовать формат результатов с командой сервиса. Для
    [чекпойнта 4](https://docs.google.com/document/d/1xAoTVa6h70qxN3r0BBO4HL7Hd_L1iQ8b2Rxg8UFixYs/edit)
    к **24 декабря 2026, 23:59** приоритетен FastAPI на сохранённых экспериментах.
    Нужны типизированные схемы, SQLAlchemy, JWT, Docker Compose, документация и примеры.
    Для PRO также нужны слои, Depends, Alembic, .env.example, .dockerignore,
    непривилегированный USER, Ruff, mypy и тесты TestClient.
-   Локальный журнал служит источником данных для будущего импорта в сервис.
+   Импорт данных из MLflow выполняется через POST /lab/sync.
 4. Подготовить общий PR с реальным вкладом участников. Каждый участник PRO прикрепляет
    ссылку на PR в Akhcheck. Промежуточная защита ориентировочно 10–15 января.
 
@@ -237,19 +235,19 @@ AGENTS.md сохраняет контекст для следующей сесс
 
 - Ветка feature/experiment-lab создана от feature/checkpoint-4-api (658d75a). Цель промежуточного PR
   — ветка бэкенда, итогового командного PR — main. При публикации проверь актуальный план команды.
-- `apps/playground` обращается только к /lab по HTTP. `make check` включает check-playground.
+- `apps/web` обращается к /lab через прокси. `make check` включает check-web.
   Схема 003 хранит отдельный снимок MLflow по journal_id. 16 записей из 002 первичны для CP3.
   `/models/compare` по умолчанию использует CP3, source=user выбирает публикации.
 - Синхронизация запускается вручную через JWT. Не назначай LAB_ADMIN_ID до проверки владельца.
   Не публикуй адрес трекера через LAB_PUBLIC_URL, если он содержит секреты.
 - В WSL у исходного клона сохранены журнал и MLflow (порт 5050). В отдельном worktree
-  experiment-lab демо использует .local/lab/demo.db и apps/api/.env. Локальные юниты
-  cp4-lab-api и cp4-lab-ui, порты 8000 и 7860. PostgreSQL 16, SQLite и браузер проверены.
+  experiment-lab демо использует .local/lab/demo.db и apps/api/.env. Локальный юнит
+  cp4-lab-api на порту 8000. PostgreSQL 16, SQLite и браузер проверены.
   Для Docker Compose проверена конфигурация, сборка образов и запуск контейнеров не проверены.
 
 ### React UI
 
-- Основной интерфейс в apps/web, порт 5173. Gradio оставлен на 7860. Отдельные проверки
+- Основной интерфейс в apps/web, порт 5173. В src/ страницы лежат в pages, компоненты в components, HTTP в api, настройки исследований в lib/research.ts и стили в styles. Отдельные проверки
   из apps/web с Node 24: npm ci, npm test, npm run build. В WSL worktree experiment-lab
   Node доступен через `export PATH="$PWD/.local/node-env/bin:$PATH"` из корня. Юнит cp4-web.
 - Обзор считает только source=cp3 и split=test_ab. Кнопка сравнения выбирает seed 42.

@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { X, BookOpen } from 'lucide-react'
-import { Button } from './components/ui/button'
+import { Button } from './ui/button'
 export function Guide() {
   const ref = useRef<HTMLDialogElement>(null)
   return (

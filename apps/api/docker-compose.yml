@@ -31,16 +31,6 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:8000:8000"
-  playground:
-    build: ../playground
-    environment:
-      API_URL: http://api:8000
-      GRADIO_ANALYTICS_ENABLED: "False"
-    depends_on:
-      api:
-        condition: service_healthy
-    ports:
-      - "127.0.0.1:7860:7860"
   web:
     build: ../web
     depends_on:

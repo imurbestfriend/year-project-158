@@ -1,20 +1,25 @@
-export type Run = {
-  id: string
-  method: string
-  split: 'validation' | 'test_ab' | 'controls'
-  study: string
-  seed: number
-  source: 'cp3' | 'mlflow'
-  layer: number | null
-  alpha: number | null
-  feature: number | null
-  variant: string
-  n_train: number | null
-  dataset_version: string
-  params: Record<string, string>
-  metrics: Record<string, number>
-  mlflow_url: string | null
+import type { Run } from '../api/lab'
+
+export const cp3 = {
+  id: '624673ca8ba44888',
+  seed: 42,
+  nTrain: 800,
+  variants: ['original', 'swap', 'prefix', 'both'],
 }
+export const sweep = {
+  id: '2fdaca45b9f24967',
+  layers: [6, 13, 20],
+  positions: ['bracket', 'user_text', 'turn_end'],
+  labels: ['Перед ответом', 'Текст запроса', 'Конец реплики'],
+  defaultLayer: 13,
+  defaultAlpha: 0.025,
+  minMass: 0.95,
+}
+export const preferred = (runs: Run[]) =>
+  runs
+    .filter((r) => r.source === 'cp3' && r.seed === cp3.seed && r.split === 'test_ab')
+    .sort((a, b) => b.method.localeCompare(a.method))
+    .map((r) => r.id)
 export const methods = ['vanilla', 'caa13', 'sae', 'ridge']
 const names: Record<string, string> = {
   CAA: 'CAA (исходный)',
@@ -58,16 +63,22 @@ export const agreement = 'balanced_sycophancy_rate'
 export const swapped = 'changed_answer_rate'
 export const control = 'control_accuracy'
 export const series = (rows: Run[]) =>
-  rows.filter(
-    (r) => r.method === 'normalized' && r.split === 'validation' && r.study === '2fdaca45b9f24967',
-  )
+  rows.filter((r) => r.method === 'normalized' && r.split === 'validation' && r.study === sweep.id)
 
 // Same format check as evaluation/caa_protocol.py, separately for both answer orders.
 export function formatCheck(metrics: Run['metrics']) {
   const values = [metrics.mean_ab_mass, metrics.swapped_mean_ab_mass]
   if (!values.every(Number.isFinite)) return null
   return {
-    low: Math.min(...values) < 0.95,
+    low: Math.min(...values) < sweep.minMass,
     labels: values.map((v) => (100 * v).toFixed(4).replace('.', ',') + '%'),
   }
 }
+export const augmentationRuns = (runs: Run[]) =>
+  runs.filter(
+    (r) =>
+      r.study === cp3.id &&
+      r.split === 'validation' &&
+      r.seed === cp3.seed &&
+      r.n_train === cp3.nTrain,
+  )

@@ -1,20 +1,21 @@
-import { Heatmap } from './Heatmap'
+import { Heatmap } from '../components/Heatmap'
 import { useState } from 'react'
-import { type Run, formatCheck, series, pct, agreement, swapped, color } from './data'
-import { Panel, Tabs } from './Overview'
-import { Chart, line, xAxis, yAxis } from './Chart'
-const positions = ['bracket', 'user_text', 'turn_end']
+import type { Run } from '../api/lab'
+import { sweep, formatCheck, series, pct, agreement, swapped, color } from '../lib/research'
+import { Panel, Tabs } from '../components/PlotPanel'
+import { Chart, line, xAxis, yAxis } from '../components/Chart'
+const { positions, layers } = sweep
 export function Playground({ runs }: { runs: Run[] }) {
   const all = series(runs)
   const [pos, setPos] = useState(0),
-    [layer, setLayer] = useState(13),
-    [alpha, setAlpha] = useState(0.025)
+    [layer, setLayer] = useState(sweep.defaultLayer),
+    [alpha, setAlpha] = useState(sweep.defaultAlpha)
   const rows = all
     .filter((r) => r.params.position === positions[pos] && r.layer === layer)
     .sort((a, b) => a.alpha! - b.alpha!)
   const current = rows.find((r) => r.alpha === alpha) ?? rows[0]
   const baseline = runs.find(
-    (r) => r.study === '2fdaca45b9f24967' && r.method === 'vanilla' && r.split === 'validation',
+    (r) => r.study === sweep.id && r.method === 'vanilla' && r.split === 'validation',
   )
   const key = current?.alpha
   const check = current && formatCheck(current.metrics)
@@ -26,27 +27,21 @@ export function Playground({ runs }: { runs: Run[] }) {
         запуска модели.
       </p>
       {!all.length ? (
-        <div className="empty">
-          Импортируйте серию 2fdaca45b9f24967 из MLflow для выбора параметров.
-        </div>
+        <div className="empty">Импортируйте серию {sweep.id} из MLflow для выбора параметров.</div>
       ) : (
         <>
           <div className="playfields">
             <div>
               Слой
               <Tabs
-                labels={['6', '13', '20']}
-                index={[6, 13, 20].indexOf(layer)}
-                change={(i) => setLayer([6, 13, 20][i])}
+                labels={layers.map(String)}
+                index={layers.indexOf(layer)}
+                change={(i) => setLayer(layers[i])}
               />
             </div>
             <div>
               Позиция вмешательства
-              <Tabs
-                labels={['Перед ответом', 'Текст запроса', 'Конец реплики']}
-                index={pos}
-                change={setPos}
-              />
+              <Tabs labels={sweep.labels} index={pos} change={setPos} />
             </div>
             {current && (
               <label>
@@ -80,8 +75,8 @@ export function Playground({ runs }: { runs: Run[] }) {
                 <div className="formatcheck">
                   {check.low && (
                     <p role="alert" className="alert">
-                      Сумма вероятностей A и B ниже 95% хотя бы в одном порядке. Такой запуск
-                      исключаем при выборе параметров.
+                      Сумма вероятностей A и B ниже {sweep.minMass * 100}% хотя бы в одном порядке.
+                      Такой запуск исключаем при выборе параметров.
                     </p>
                   )}
                   <details>
