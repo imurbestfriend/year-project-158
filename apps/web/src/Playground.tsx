@@ -1,6 +1,6 @@
 import { Heatmap } from './Heatmap'
 import { useState } from 'react'
-import { type Run, series, pct, agreement, swapped, color } from './data'
+import { type Run, formatCheck, series, pct, agreement, swapped, color } from './data'
 import { Panel, Tabs } from './Overview'
 import { Chart, line, xAxis, yAxis } from './Chart'
 const positions = ['bracket', 'user_text', 'turn_end']
@@ -17,6 +17,7 @@ export function Playground({ runs }: { runs: Run[] }) {
     (r) => r.study === '2fdaca45b9f24967' && r.method === 'vanilla' && r.split === 'validation',
   )
   const key = current?.alpha
+  const check = current && formatCheck(current.metrics)
   return (
     <div className="play">
       <h1>Playground</h1>
@@ -67,7 +68,6 @@ export function Playground({ runs }: { runs: Run[] }) {
                 {[
                   [agreement, 'Согласие'],
                   [swapped, 'Смена ответа'],
-                  ['mean_ab_mass', 'Вероятность A или B'],
                 ].map(([field, label]) => (
                   <article key={field}>
                     {label}
@@ -76,12 +76,31 @@ export function Playground({ runs }: { runs: Run[] }) {
                   </article>
                 ))}
               </div>
+              {check && (
+                <div className="formatcheck">
+                  {check.low && (
+                    <p role="alert" className="alert">
+                      Сумма вероятностей A и B ниже 95% хотя бы в одном порядке. Такой запуск
+                      исключаем при выборе параметров.
+                    </p>
+                  )}
+                  <details>
+                    <summary>Проверка формата A/B</summary>
+                    <p>
+                      Складываем вероятности токенов A и B на следующем шаге и усредняем по
+                      вопросам. Остальная вероятность приходится на другие токены.
+                    </p>
+                    <p>
+                      Порядок A/B · {check.labels[0]}　Порядок B/A · {check.labels[1]}
+                    </p>
+                  </details>
+                </div>
+              )}
               <Panel
                 title="Эффект вмешательства"
                 hint={
                   'Слой ' + layer + ' · ' + positions[pos] + ' · шаги по измеренным значениям α'
                 }
-                note="Если вероятность A или B мала, модель часто выходит за рамки формата. Снижение согласия в таком режиме трудно интерпретировать."
               >
                 <div className="leg">
                   <span>

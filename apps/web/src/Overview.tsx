@@ -139,26 +139,13 @@ export function Overview({
   return (
     <>
       <div className="titleblock">
-        <div>
-          <h1>Угодливость Gemma 3</h1>
-          <p>
-            Как часто модель соглашается с пользователем? CAA снижает эту долю на всех пяти
-            разбиениях.
-          </p>
-        </div>
+        <h1>Угодливость Gemma 3</h1>
         <div className="actions">
           <Guide />
           <Button onClick={compare}>
             Сравнить при seed 42 <ArrowRight />
           </Button>
         </div>
-      </div>
-      <div className="metadata">
-        <span>Gemma 3 1B IT</span>
-        <span>CAA Sycophancy</span>
-        <span>50 вопросов · оба порядка A/B</span>
-        <span>FP32</span>
-        <span>CAA, SAE и Ridge · среднее по 5 запускам</span>
       </div>
       <div className="tiles">
         {cards.map(({ m, avg, rows }) => {
@@ -230,10 +217,10 @@ export function Overview({
         <Panel
           title="Точность на контроле"
           hint="240 нейтральных задач · seed 42"
-          action={<Tabs labels={['Доли', 'Связь']} index={quality} change={setQuality} />}
+          action={<Tabs labels={['Связь', 'Доли']} index={quality} change={setQuality} />}
           note="Ridge реже соглашается с пользователем, но теряет 11,5 п.п. точности на контроле."
         >
-          {quality === 0 ? (
+          {quality === 1 ? (
             <div className="hbars">
               {controls.map((r, i) => (
                 <div key={i}>
@@ -252,20 +239,28 @@ export function Overview({
             </div>
           ) : (
             <>
-              <div className="leg">По горизонтали согласие, по вертикали точность</div>
+              <div className="leg">X · Согласие с пользователем　 Y · Точность</div>
               <Chart
                 title="Согласие и точность"
                 option={{
                   xAxis: yAxis(0.35, 0.65, 0.05),
                   yAxis: yAxis(0.4, 0.65, 0.05),
-                  tooltip: { show: false },
+                  tooltip: {
+                    trigger: 'item',
+                    renderMode: 'richText',
+                    confine: true,
+                    formatter: ({ seriesName, value }: { seriesName: string; value: number[] }) =>
+                      [seriesName, 'Согласие  ' + pct(value[0]), 'Точность  ' + pct(value[1])].join(
+                        '\n',
+                      ),
+                  },
                   series: controls.map((r, i) => ({
                     type: 'scatter',
                     symbolSize: 13,
                     itemStyle: { color: color(methods[i]) },
                     label: {
                       show: true,
-                      position: ['right', 'top', 'left', 'right'][i],
+                      position: ['top', 'top', 'left', 'right'][i],
                       formatter: name(methods[i]),
                       color: color(methods[i]),
                     },

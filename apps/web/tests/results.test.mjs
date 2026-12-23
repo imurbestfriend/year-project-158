@@ -29,3 +29,13 @@ test('playground excludes test and other studies', () => {
   const r = { study: '2fdaca45b9f24967', method: 'normalized', split: 'validation' }
   assert.deepEqual(series([r, { ...r, split: 'test_ab' }, { ...r, study: 'other' }]), [r])
 })
+
+import { formatCheck } from '../src/data.ts'
+test('format check keeps near-one values precise and checks both orders', () => {
+  const check = (a, b) => formatCheck({ mean_ab_mass: a, swapped_mean_ab_mass: b })
+  assert.equal(check(0.999990949, 0.99999217).labels[0], '99,9991%')
+  assert.equal(check(0.95, 0.95).low, false)
+  assert.equal(check(0.999, 0.94).low, true)
+  assert.equal(check(0.93, 0.999).low, true)
+  assert.equal(check(0.999, undefined), null)
+})

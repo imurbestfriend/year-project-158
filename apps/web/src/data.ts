@@ -61,3 +61,13 @@ export const series = (rows: Run[]) =>
   rows.filter(
     (r) => r.method === 'normalized' && r.split === 'validation' && r.study === '2fdaca45b9f24967',
   )
+
+// Same format check as evaluation/caa_protocol.py, separately for both answer orders.
+export function formatCheck(metrics: Run['metrics']) {
+  const values = [metrics.mean_ab_mass, metrics.swapped_mean_ab_mass]
+  if (!values.every(Number.isFinite)) return null
+  return {
+    low: Math.min(...values) < 0.95,
+    labels: values.map((v) => (100 * v).toFixed(4).replace('.', ',') + '%'),
+  }
+}
