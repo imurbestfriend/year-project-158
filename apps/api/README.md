@@ -4,8 +4,8 @@
 OpenSSL и Docker с Compose v2 или [Podman](#podman-на-macos). GPU и токен Hugging Face не требуются.
 
 Из каталога `apps/api` создай файл настроек один раз. Если `.env` уже есть, добавь
-в него недостающие переменные из [.env.example](.env.example). Для каждой
-сгенерируй отдельное значение командой `openssl rand -hex 32`.
+в него недостающие переменные из [.env.example](.env.example). Для POSTGRES_PASSWORD и JWT_SECRET
+сгенерируй отдельные значения командой `openssl rand -hex 32`.
 Сохрани пароль PostgreSQL для повторных запусков с тем же томом.
 
 ```bash
@@ -17,7 +17,7 @@ fi
 docker compose up --build -d
 ```
 
-После запуска открой [Gradio](http://localhost:7860) для сравнения методов или [Swagger UI](http://localhost:8000/docs).
+После запуска открой [Steering Lab](http://127.0.0.1:5173) для сравнения методов. Доступны также [Gradio](http://localhost:7860) и [Swagger UI](http://localhost:8000/docs).
 Проверь готовность БД, выбери два запуска SAE и сравни методы по доле согласия.
 
 ```bash

@@ -41,5 +41,12 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:7860:7860"
+  web:
+    build: ../web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5173:8080"
 volumes:
   pgdata:

@@ -38,7 +38,7 @@
 
 [Запуск API и примеры запросов](apps/api/README.md) для просмотра результатов
 экспериментов. Из `apps/api` после настройки `.env` выполни `docker compose up --build -d`.
-Открой [Gradio](http://localhost:7860), перейди в «Сравнение» и нажми «Сравнить».
+Открой [Steering Lab](http://127.0.0.1:5173) и нажми «Как измеряли». Для сравнения отдельных запусков выбери «Сравнить при seed 42».
 Для первого просмотра доступны 16 запусков CP3. После [импорта из MLflow](apps/api/README.md#импорт-из-mlflow)
 можно посмотреть другие серии и кривые обучения. Запросы к API можно проверить в [Swagger](http://localhost:8000/docs).
 
@@ -48,7 +48,7 @@
 |---|---|
 | [research](research/) | [Ноутбук и отчёт](research/eda/), [скрипты](research/scripts/) и [результаты экспериментов](research/experiments/) |
 | [src](src/sae_steering/) | Код для работы с моделью, вмешательств, оценки и записи метрик |
-| [apps](apps/) | [Дашборд](apps/dashboard/) и [FastAPI](apps/api/) |
+| [apps](apps/) | [Steering Lab](apps/web/), [дашборд](apps/dashboard/), [Gradio](apps/playground/) и [FastAPI](apps/api/) |
 | [tests](tests/) | Проверки экспериментов, дашборда и API |
 
 Команды `make` запускай из корня проекта. Локальный журнал, прогнозы, файлы MLflow

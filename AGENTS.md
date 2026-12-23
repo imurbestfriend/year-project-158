@@ -246,3 +246,14 @@ AGENTS.md сохраняет контекст для следующей сесс
   experiment-lab демо использует .local/lab/demo.db и apps/api/.env. Локальные юниты
   cp4-lab-api и cp4-lab-ui, порты 8000 и 7860. PostgreSQL 16, SQLite и браузер проверены.
   Для Docker Compose проверена конфигурация, сборка образов и запуск контейнеров не проверены.
+
+### React UI
+
+- Основной интерфейс в apps/web, порт 5173. Gradio оставлен на 7860. Отдельные проверки
+  из apps/web с Node 24: npm ci, npm test, npm run build. В WSL worktree experiment-lab
+  Node доступен через `export PATH="$PWD/.local/node-env/bin:$PATH"` из корня. Юнит cp4-web.
+- Обзор считает только source=cp3 и split=test_ab. Кнопка сравнения выбирает seed 42.
+  Playground использует только реальные результаты normalized из validation 2fdaca45b9f24967.
+  Автообновление читает /lab через прокси, синхронизация MLflow отдельно через Swagger.
+- Проверены production-сборка в Chromium, оба режима темы и ширина 390 px. Compose config
+  валиден. Docker Engine в окружении отсутствует, сборку контейнера нужно проверить отдельно.
