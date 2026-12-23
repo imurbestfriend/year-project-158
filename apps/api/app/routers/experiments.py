@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, Query
 
 from app.dependencies import DB, Owner
@@ -39,10 +41,13 @@ def metrics(db: DB, id: str) -> list[MetricValue]:
 
 @router.get("/models/compare")
 def compare(
-    db: DB, metric: Score = "balanced_sycophancy_rate", dataset_version: Dataset | None = None
+    db: DB,
+    metric: Score = "balanced_sycophancy_rate",
+    dataset_version: Dataset | None = None,
+    source: Literal["cp3", "user"] = "cp3",
 ) -> list[Comparison]:
-    """Среднее по запускам с выбранной метрикой для каждого метода и версии данных."""
-    return repo.compare(db, metric, dataset_version)
+    """Сравнить методы отдельно по CP3 или по пользовательским запускам."""
+    return repo.compare(db, metric, dataset_version, source)
 
 
 @router.post("/experiments", status_code=201, responses={401: {"description": "Требуется JWT"}})

@@ -38,7 +38,9 @@
 
 [Запуск API и примеры запросов](apps/api/README.md) для просмотра результатов
 экспериментов. Из `apps/api` после настройки `.env` выполни `docker compose up --build -d`.
-Открой [Swagger UI](http://localhost:8000/docs) или выполни `curl http://localhost:8000/info`.
+Открой [Gradio](http://localhost:7860), перейди в «Сравнение» и нажми «Сравнить».
+Для первого просмотра доступны 16 запусков CP3. После [импорта из MLflow](apps/api/README.md#импорт-из-mlflow)
+можно посмотреть другие серии и кривые обучения. Запросы к API можно проверить в [Swagger](http://localhost:8000/docs).
 
 ## Где что лежит
 

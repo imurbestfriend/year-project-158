@@ -1,7 +1,9 @@
+import json
 import secrets
 from collections.abc import Iterator
 from pathlib import Path
 
+import httpx
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -84,3 +86,102 @@ def test_ownership_and_migrations(client: TestClient) -> None:
     assert (
         client.get("/models/compare?metric=changed_answer_rate&dataset_version=demo").json() == []
     )
+
+
+def test_cp3_isolation(client: TestClient) -> None:
+    expected = client.get("/models/compare").json()
+    official = client.get("/lab/runs").json()
+    assert len(official) == 16
+    assert client.get("/lab/runs/6770b2ed2ffb4e75/params").json()["feature"] == "544"
+    ids = [r["id"] for r in official[:2]]
+    assert client.post("/lab/compare", json={"ids": ids}).json() == official[:2]
+    assert client.post("/lab/compare", json={"ids": ids * 2}).status_code == 422
+    row = official[0]
+    res = client.post(
+        "/experiments",
+        headers=login(client, "guest"),
+        json={
+            "method": row["method"],
+            "dataset_version": row["dataset_version"],
+            "seed": 42,
+            "variant": "demo",
+            "n_train": 0,
+            "metrics": [{"name": "balanced_sycophancy_rate", "value": 0.1}],
+        },
+    )
+    assert res.status_code == 201
+    assert client.get("/models/compare").json() == expected
+    assert client.get("/models/compare?source=user").json()[0]["mean"] == 0.1
+    assert client.get("/lab/runs").json() == official
+
+
+def test_sync(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    admin = login(client, "admin")
+    monkeypatch.setenv("LAB_ADMIN_ID", str(client.get("/lab/me", headers=admin).json()))
+    monkeypatch.setenv("LAB_TRACKING_URL", "http://private-tracker:5050")
+    monkeypatch.setenv("LAB_PUBLIC_URL", "http://user:password@example.org")
+    assert client.post("/lab/sync").status_code == 401
+    assert client.post("/lab/sync", headers=login(client, "reader")).status_code == 403
+    key = "f" * 16
+    score = 0.55
+    fail = False
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/get-by-name"):
+            return httpx.Response(200, json={"experiment": {"experiment_id": "1"}})
+        if request.url.path.endswith("/get-history"):
+            return httpx.Response(200, json={"metrics": [{"step": 2, "value": score}]})
+        if request.url.path.endswith("/list"):
+            return httpx.Response(200, json={"files": [{"path": "fit", "is_dir": False}]})
+        if json.loads(request.content).get("page_token") == "next":
+            return httpx.Response(503 if fail else 200, json={"runs": [{}]})
+        params = {
+            "seed": "42",
+            "dataset": "CAA",
+            "dataset_revision": "abc",
+            "split": "validation",
+            "sweep_id": "624673ca8ba44888",
+            "variant": "swap",
+            "method": "sae",
+            "n_train": "80",
+            "features": "[544]",
+            "private": "hidden",
+        }
+        run = {
+            "info": {"status": "FINISHED", "experiment_id": "1", "run_id": "b" * 32},
+            "data": {
+                "params": [{"key": k, "value": v} for k, v in params.items()],
+                "tags": [
+                    {"key": "journal_id", "value": key},
+                    {"key": "kind", "value": "experiment"},
+                ],
+                "metrics": [{"key": "balanced_sycophancy_rate", "value": score}],
+            },
+        }
+        return httpx.Response(200, json={"runs": [run], "next_page_token": "next"})
+
+    real = httpx.Client
+    monkeypatch.setattr(
+        httpx, "Client", lambda **kwargs: real(transport=httpx.MockTransport(respond), **kwargs)
+    )
+    url = "/lab/sync"
+    assert client.post(url, headers=admin).json() == {
+        "inserted": 1,
+        "unchanged": 0,
+        "updated": 0,
+        "skipped": 1,
+    }
+    assert client.post(url, headers=admin).json()["unchanged"] == 1
+    score = 0.42
+    assert client.post(url, headers=admin).json()["updated"] == 1
+    row = client.get("/lab/runs?split=validation").json()[0]
+    assert row["mlflow_url"] is None and "private" not in row["params"]
+    assert row["feature"] == 544
+    assert client.get(f"/lab/runs/{key}/artifacts").json()[0]["path"] == "fit"
+    assert client.get(f"/lab/runs/{key}/history").json() == [{"step": 2, "value": score}]
+    assert client.post("/lab/compare", json={"ids": [key, "6770b2ed2ffb4e75"]}).status_code == 422
+    fail = True
+    score = 0.9
+    assert client.post(url, headers=admin).status_code == 502
+    assert client.get("/lab/learning-curves").json()[0]["mean"] == 0.42
+    assert client.get("/lab/summary").json()["total"] == 17

@@ -2,7 +2,7 @@ from collections.abc import Iterator
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import Engine, Float, ForeignKey, String, create_engine
+from sqlalchemy import JSON, Engine, Float, ForeignKey, String, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 
 
@@ -56,3 +56,11 @@ class Metric(Base):
     )
     name: Mapped[str] = mapped_column(primary_key=True)
     value: Mapped[float]
+
+
+class LabRecord(Base):
+    __tablename__ = "lab_runs"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(64), unique=True)
+    experiment_id: Mapped[str] = mapped_column(String(64))
+    payload: Mapped[dict[str, object]] = mapped_column(JSON)

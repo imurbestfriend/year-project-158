@@ -23,7 +23,12 @@ check-api:
 	cd apps/api && uv sync --locked && uv run --locked ruff check . && uv run --locked ruff format --check .
 	cd apps/api && uv run --locked mypy app migrations tests && uv run --locked pytest -q
 
-check: lint test check-api
+.PHONY: check-playground
+check-playground:
+	cd apps/playground && uv sync --locked && uv run --locked ruff check . && uv run --locked ruff format --check .
+	cd apps/playground && uv run --locked mypy . && uv run --locked pytest -q
+
+check: lint test check-api check-playground
 	git diff --check
 	git diff --cached --check
 
