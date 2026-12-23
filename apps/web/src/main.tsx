@@ -161,7 +161,11 @@ function App() {
             </div>
           )}
           {!runs.length ? (
-            busy && <div className="empty">Загружаем эксперименты…</div>
+            busy ? (
+              <div className="empty">Загружаем эксперименты…</div>
+            ) : !error && (
+              <div className="empty">В базе пока нет экспериментов.</div>
+            )
           ) : page === 'overview' ? (
             <Overview
               runs={runs}

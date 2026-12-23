@@ -10,6 +10,12 @@ from app.services.lab import curves, sync
 from app.services.tracking import Tracking, connect, pages
 
 router = APIRouter(prefix="/lab", tags=["Лаборатория"])
+AUTH_REQUIRED = {"description": "Требуется JWT"}
+TRACKING_ERRORS: dict[int | str, dict[str, str]] = {
+    404: {"description": "Запуск или данные не найдены"},
+    502: {"description": "Ошибка MLflow"},
+    503: {"description": "Адрес MLflow не задан"},
+}
 
 
 @router.get("/runs")
@@ -42,7 +48,7 @@ def learning_curves(db: DB) -> list[Curve]:
     return curves(runs(db))
 
 
-@router.post("/compare")
+@router.post("/compare", responses={404: {"description": "Запуск не найден"}})
 def compare(db: DB, data: Selection) -> list[LabRun]:
     """Сравнить от двух до шести запусков в одной серии на одной выборке."""
     if len(set(data.ids)) != len(data.ids):
@@ -60,6 +66,8 @@ def compare(db: DB, data: Selection) -> list[LabRun]:
 @router.post(
     "/sync",
     responses={
+        401: AUTH_REQUIRED,
+        409: {"description": "Конфликт идентификаторов при импорте"},
         403: {"description": "Только администратор"},
         502: {"description": "Ошибка MLflow"},
         503: {"description": "Импорт отключён"},
@@ -80,7 +88,7 @@ def record(db: DB, key: str) -> LabRecord:
     return row
 
 
-@router.get("/runs/{key}/params")
+@router.get("/runs/{key}/params", responses={404: {"description": "Запуск не найден"}})
 def parameters(db: DB, key: str) -> dict[str, str]:
     """Публичные параметры запуска MLflow."""
     item = catalog(db, Tracking()).get(key)
@@ -89,7 +97,7 @@ def parameters(db: DB, key: str) -> dict[str, str]:
     return item.params
 
 
-@router.get("/runs/{key}/history")
+@router.get("/runs/{key}/history", responses=TRACKING_ERRORS)
 def history(db: DB, key: str, metric: str = "balanced_sycophancy_rate") -> list[Point]:
     """История выбранной метрики из MLflow по шагам."""
     row = record(db, key)
@@ -113,7 +121,7 @@ def history(db: DB, key: str, metric: str = "balanced_sycophancy_rate") -> list[
         )
 
 
-@router.get("/runs/{key}/artifacts")
+@router.get("/runs/{key}/artifacts", responses=TRACKING_ERRORS)
 def artifacts(db: DB, key: str) -> list[Artifact]:
     """Список артефактов верхнего уровня MLflow без содержимого файлов."""
     row = record(db, key)
@@ -124,7 +132,7 @@ def artifacts(db: DB, key: str) -> list[Artifact]:
         ]
 
 
-@router.get("/me")
+@router.get("/me", responses={401: AUTH_REQUIRED})
 def identity(user: Owner) -> int:
     """ID текущей учётной записи для настройки импорта."""
     return user.id

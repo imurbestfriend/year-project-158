@@ -19,7 +19,10 @@
 
 ## Запуск сервиса
 
-Нужны Docker с Compose v2 и OpenSSL. Команды выполняются в Bash из корня репозитория.
+Для запуска нужны Docker с Compose v2, OpenSSL и свободные порты 8000 и 5173.
+Запуск проверен с Compose 2.40.3. Команды выполняются в Bash из корня репозитория.
+Если Docker требует прав администратора,
+перед `docker compose` добавляется `sudo`.
 
 ```bash
 cd apps/api
@@ -28,7 +31,8 @@ if [ ! -e .env ]; then
    echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" > .env
    echo "JWT_SECRET=$(openssl rand -hex 32)" >> .env)
 fi
-docker compose up --build -d
+docker compose up --build -d --wait
+curl -fsS http://127.0.0.1:8000/models/compare
 ```
 
 [Обзор экспериментов](http://127.0.0.1:5173/) · [Swagger UI](http://127.0.0.1:8000/docs)

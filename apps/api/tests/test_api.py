@@ -160,10 +160,7 @@ def test_sync(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
         }
         return httpx.Response(200, json={"runs": [run], "next_page_token": "next"})
 
-    real = httpx.Client
-    monkeypatch.setattr(
-        httpx, "Client", lambda **kwargs: real(transport=httpx.MockTransport(respond), **kwargs)
-    )
+    monkeypatch.setattr(httpx, "HTTPTransport", lambda **kwargs: httpx.MockTransport(respond))
     url = "/lab/sync"
     assert client.post(url, headers=admin).json() == {
         "inserted": 1,
@@ -185,3 +182,15 @@ def test_sync(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     assert client.post(url, headers=admin).status_code == 502
     assert client.get("/lab/learning-curves").json()[0]["mean"] == 0.42
     assert client.get("/lab/summary").json()["total"] == 17
+
+
+def test_lab_openapi(client: TestClient) -> None:
+    paths = client.get("/openapi.json").json()["paths"]
+    sync = paths["/lab/sync"]["post"]
+    assert sync["security"] and {"401", "403", "409", "502", "503"} <= sync["responses"].keys()
+    for suffix in ["history", "artifacts"]:
+        op = paths["/lab/runs/{key}/" + suffix]["get"]
+        assert {"404", "502", "503"} <= op["responses"].keys()
+    assert "404" in paths["/lab/compare"]["post"]["responses"]
+    assert "404" in paths["/lab/runs/{key}/params"]["get"]["responses"]
+    assert "401" in paths["/lab/me"]["get"]["responses"]

@@ -36,6 +36,7 @@ services:
     depends_on:
       api:
         condition: service_healthy
+        restart: true
     ports:
       - "127.0.0.1:5173:8080"
 volumes:

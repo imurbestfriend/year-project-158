@@ -19,6 +19,7 @@ class Tracking(BaseSettings):
         env_file=".env", extra="ignore", env_prefix="LAB_", env_ignore_empty=True
     )
     tracking_url: HttpUrl | None = None
+    tracking_socket: str | None = None
     public_url: HttpUrl | None = None
     experiment: str = "SAE Steering"
     admin_id: int | None = None
@@ -31,6 +32,7 @@ def connect(cfg: Tracking) -> Iterator[httpx.Client]:
     try:
         with httpx.Client(
             base_url=str(cfg.tracking_url).rstrip("/") + "/api/2.0/mlflow/",
+            transport=httpx.HTTPTransport(uds=cfg.tracking_socket, trust_env=False),
             timeout=10,
             trust_env=False,
         ) as client:

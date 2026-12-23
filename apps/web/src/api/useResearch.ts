@@ -14,8 +14,8 @@ export function useResearch() {
     setBusy(true)
     try {
       const [data, lines] = await Promise.all([fetchRuns(), fetchCurves().catch(() => null)])
-      if (!Array.isArray(data) || !data.length) throw Error()
-      if (!runs.length) setSelected(preferred(data))
+      if (!Array.isArray(data)) throw Error()
+      if (!runs.length || !data.length) setSelected(preferred(data))
       setRuns(data)
       setCurveError(!lines)
       if (lines) setCurves(lines)

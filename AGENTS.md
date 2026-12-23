@@ -76,6 +76,6 @@ README читают участники команды, куратор и про�
   С куратором осталось обсудить [метрику и адаптацию Research](https://docs.google.com/document/d/1fhZswy6sOj9gLSVMebSQ2Nd0xsnaze-0jPAzo27hdAA/edit).
 - [CP4](https://docs.google.com/document/d/1xAoTVa6h70qxN3r0BBO4HL7Hd_L1iQ8b2Rxg8UFixYs/edit)
   к 24 декабря 2026 года, 23:59. React и FastAPI работают с сохранёнными результатами.
-  С командой осталось проверить чистый запуск Compose и загрузку демоданных.
+  Чистый запуск Compose, миграции PostgreSQL и импорт из MLflow проверены в WSL.
 - Для сдачи укажи вклад участников в общем PR. Каждый участник PRO прикрепляет ссылку
   в Akhcheck. Промежуточная защита ориентировочно 10–15 января.
