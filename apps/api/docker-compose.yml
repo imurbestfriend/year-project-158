@@ -17,6 +17,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://sae:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/sae
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      LAB_DEMO: ${LAB_DEMO:-true}
       LAB_TRACKING_URL: ${LAB_TRACKING_URL:-}
       LAB_PUBLIC_URL: ${LAB_PUBLIC_URL:-}
       LAB_ADMIN_ID: ${LAB_ADMIN_ID:-}

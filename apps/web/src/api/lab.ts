@@ -4,7 +4,7 @@ export type Run = {
   split: 'validation' | 'test_ab' | 'controls'
   study: string
   seed: number
-  source: 'cp3' | 'mlflow'
+  source: 'cp3' | 'mlflow' | 'demo'
   layer: number | null
   alpha: number | null
   feature: number | null

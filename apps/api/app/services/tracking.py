@@ -23,6 +23,7 @@ class Tracking(BaseSettings):
     public_url: HttpUrl | None = None
     experiment: str = "SAE Steering"
     admin_id: int | None = None
+    demo: bool = False
 
 
 @contextmanager
