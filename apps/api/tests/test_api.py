@@ -16,6 +16,7 @@ from app.services.auth import settings
 
 @pytest.fixture
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    monkeypatch.setenv("LAB_DEMO", "false")
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'api.db'}")
     monkeypatch.setenv("JWT_SECRET", secrets.token_hex(32))
     engine.cache_clear()
@@ -251,3 +252,63 @@ def test_forward_scores(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> 
     assert client.post("/forward", json=data).status_code == 502
     for status in (422, 503, 504, 500):
         assert client.post("/forward", json=data).status_code == (502 if status == 500 else status)
+
+
+def test_offline_dashboard(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services.tracking import FIELDS
+
+    original = client.get("/models/compare").json()
+    monkeypatch.setenv("LAB_DEMO", "true")
+    monkeypatch.setenv("LAB_PUBLIC_URL", "http://localhost:5050")
+    rows = client.get("/lab/runs").json()
+    assert len(rows) == len({r["id"] for r in rows}) == 281
+    assert sum(r["source"] == "cp3" for r in rows) == 16
+    assert sum(r["source"] == "demo" for r in rows) == 265
+    assert all(r["mlflow_url"] is None for r in rows)
+    assert all(r["params"].keys() <= FIELDS for r in rows if r["source"] == "demo")
+    assert client.get("/lab/summary").json()["by_split"] == {
+        "validation": 246,
+        "controls": 8,
+        "test_ab": 27,
+    }
+    curves = client.get("/lab/learning-curves").json()
+    assert len(curves) == 12 and all(c["runs"] == 5 for c in curves)
+    caa = client.get("/lab/runs?method=normalized&split=validation").json()
+    assert len(caa) == 108
+    ids = [r["id"] for r in caa[:2]]
+    assert client.post("/lab/compare", json={"ids": ids}).json() == caa[:2]
+    assert client.get(f"/lab/runs/{ids[0]}/history").status_code == 404
+    assert client.get(f"/lab/runs/{ids[0]}/artifacts").status_code == 404
+    assert client.get("/models/compare").json() == original
+    assert len(client.get("/experiments").json()) == 16
+    monkeypatch.setenv("LAB_DEMO", "false")
+    assert client.get("/lab/summary").json()["total"] == 16
+
+
+def test_demo_overlay(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from sqlalchemy.orm import Session
+
+    from app.db import LabRecord
+
+    monkeypatch.setenv("LAB_DEMO", "true")
+    monkeypatch.setenv("LAB_PUBLIC_URL", "http://localhost:5050")
+    rows = client.get("/lab/runs").json()
+    demo = next(row for row in rows if row["source"] == "demo")
+    cp3 = next(row for row in rows if row["source"] == "cp3")
+    with Session(engine()) as db:
+        assert db.query(LabRecord).count() == 0
+        extra = dict(demo, id="f" * 16)
+        for i, row in enumerate([demo, cp3, extra]):
+            payload = dict(row, source="mlflow", metrics={"balanced_sycophancy_rate": 0.123})
+            db.add(LabRecord(id=row["id"], run_id=str(i) * 32, experiment_id="1", payload=payload))
+        db.commit()
+    merged = {r["id"]: r for r in client.get("/lab/runs").json()}
+    assert len(merged) == 282
+    assert merged[extra["id"]]["source"] == "mlflow"
+    assert merged[demo["id"]]["source"] == "mlflow"
+    assert merged[demo["id"]]["metrics"]["balanced_sycophancy_rate"] == 0.123
+    scores = client.get(f"/experiments/{cp3['id']}/metrics").json()
+    assert merged[cp3["id"]]["metrics"] == {m["name"]: m["value"] for m in scores}
+    assert merged[cp3["id"]]["mlflow_url"]
+    monkeypatch.setenv("LAB_DEMO", "false")
+    assert client.get("/lab/summary").json()["total"] == 18

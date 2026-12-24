@@ -38,7 +38,7 @@ export function Detail({ run, close }: { run: Run; close: () => void }) {
           </Button>
         </header>
         <p>
-          {splits[run.split]} · {run.source === 'cp3' ? 'CP3' : 'MLflow'} · {run.id}
+          {splits[run.split]} · {{ cp3: 'CP3', demo: 'Снимок', mlflow: 'MLflow' }[run.source]} · {run.id}
         </p>
         {run.mlflow_url && /^https?:\/\//.test(run.mlflow_url) && (
           <a href={run.mlflow_url} target="_blank" rel="noreferrer">

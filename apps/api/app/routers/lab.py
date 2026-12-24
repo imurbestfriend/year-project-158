@@ -22,7 +22,7 @@ TRACKING_ERRORS: dict[int | str, dict[str, str]] = {
 def runs(
     db: DB, method: str | None = None, split: str | None = None, study: str | None = None
 ) -> list[LabRun]:
-    """Снимок CP3 и импортированные запуски без пользовательских публикаций."""
+    """Результаты CP3, демонстрационный снимок и импорт из MLflow без дублей."""
     return [
         r
         for r in catalog(db, Tracking()).values()

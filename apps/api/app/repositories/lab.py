@@ -1,3 +1,7 @@
+import json
+from functools import lru_cache
+from pathlib import Path
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -8,8 +12,23 @@ from app.services.tracking import Tracking
 STUDY = "624673ca8ba44888"
 
 
+@lru_cache(maxsize=1)
+def demo_runs() -> dict[str, LabRun]:
+    """Published metrics only. Never create MLflow identities from the demo file."""
+    rows: dict[str, LabRun] = {}
+    path = Path(__file__).resolve().parents[1] / "data" / "demo.jsonl"
+    with path.open(encoding="utf-8") as snapshot:
+        for line in snapshot:
+            item = LabRun.model_validate({"source": "demo", **json.loads(line)})
+            if item.id in rows or item.source != "demo" or item.mlflow_url is not None:
+                raise ValueError("Invalid demo snapshot")
+            rows[item.id] = item
+    return rows
+
+
 def catalog(db: Session, cfg: Tracking) -> dict[str, LabRun]:
-    result = {}
+    # Live imports replace matching demo entries. Official CP3 scores win below.
+    result = demo_runs().copy() if cfg.demo else {}
     for record in db.scalars(select(LabRecord).order_by(LabRecord.id)):
         item = LabRun.model_validate(record.payload)
         base = cfg.public_url
@@ -48,7 +67,7 @@ def catalog(db: Session, cfg: Tracking) -> dict[str, LabRun]:
             and linked.seed == row.seed
             and linked.split == "test_ab"
         ):
-            item.params = linked.params
+            item.params = linked.params.copy()
             item.metrics = linked.metrics | item.metrics
             item.mlflow_url = linked.mlflow_url
         item.params.update(

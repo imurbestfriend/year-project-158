@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, FiniteFloat
 class LabRun(BaseModel):
     id: str
     method: str
-    source: Literal["cp3", "mlflow"]
+    source: Literal["cp3", "mlflow", "demo"]
     study: str
     split: Literal["validation", "test_ab", "controls"]
     dataset_version: str
