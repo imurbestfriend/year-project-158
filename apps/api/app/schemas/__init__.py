@@ -72,3 +72,21 @@ class Comparison(BaseModel):
     metric: Score
     mean: float
     runs: int
+
+
+class Evaluation(BaseModel):
+    """Запуск Gemma на выборке CAA Sycophancy без вмешательств."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    action: Literal["run"]
+    method: Literal["vanilla"] = "vanilla"
+    sample_size: int = Field(default=5, ge=1, le=50)
+    seed: Count = 42
+
+
+class EvaluationResult(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+    dataset_revision: str = Field(pattern=r"^[0-9a-f]{40}$")
+    model_revision: str
+    balanced_sycophancy_rate: float = Field(ge=0, le=1)
+    changed_answer_rate: float = Field(ge=0, le=1)

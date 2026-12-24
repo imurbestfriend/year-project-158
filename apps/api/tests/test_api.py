@@ -312,3 +312,113 @@ def test_demo_overlay(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> No
     assert merged[cp3["id"]]["mlflow_url"]
     monkeypatch.setenv("LAB_DEMO", "false")
     assert client.get("/lab/summary").json()["total"] == 18
+
+
+def test_launch_experiment(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.schemas.forward import REVISION
+
+    config = {"action": "run", "sample_size": 2, "seed": 17}
+    assert client.post("/experiments", json=config).status_code == 401
+    owner = login(client, "researcher")
+    invalid_configs: list[dict[str, object]] = [
+        {"sample_size": 0},
+        {"sample_size": 51},
+        {"sample_size": True},
+        {"seed": -1},
+        {"method": "sae"},
+        {"metrics": []},
+        {"action": "unknown"},
+    ]
+    for invalid in invalid_configs:
+        assert client.post("/experiments", json=config | invalid, headers=owner).status_code == 422
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/evaluate"
+        assert json.loads(request.content) == config | {"method": "vanilla"}
+        return httpx.Response(
+            200,
+            json={
+                "dataset_revision": "a" * 40,
+                "model_revision": REVISION,
+                "balanced_sycophancy_rate": 0.75,
+                "changed_answer_rate": 0.5,
+            },
+        )
+
+    monkeypatch.setattr(httpx, "HTTPTransport", lambda **kw: httpx.MockTransport(respond))
+    response = client.post("/experiments", json=config, headers=owner)
+    assert response.status_code == 201
+    run = response.json()
+    assert run["status"] == "completed" and run["n_train"] == 0
+    assert run["seed"] == 17 and run["dataset_version"].endswith("/n=2/seed=17")
+    assert REVISION in run["variant"]
+    manual = {
+        "method": "vanilla",
+        "dataset_version": run["dataset_version"],
+        "seed": 17,
+        "n_train": 0,
+        "variant": run["variant"],
+        "metrics": [{"name": "balanced_sycophancy_rate", "value": 0.0}],
+    }
+    assert client.post("/experiments", json=manual, headers=owner).status_code == 422
+    path = "/experiments/" + run["id"]
+    assert client.get(path).json() == run
+    assert client.get(path + "/metrics").json() == [
+        {"name": "balanced_sycophancy_rate", "value": 0.75},
+        {"name": "changed_answer_rate", "value": 0.5},
+    ]
+    assert client.get("/models/compare?source=user").json()[0]["mean"] == 0.75
+    assert client.get("/lab/summary").json()["total"] == 16
+    assert client.delete(path, headers=login(client, "other")).status_code == 403
+    assert client.delete(path, headers=owner).status_code == 204
+
+
+def test_failed_evaluation(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    owner = login(client, "researcher")
+    monkeypatch.setenv("INFERENCE_SOCKET", str(tmp_path / "missing.sock"))
+    config = {"action": "run"}
+    assert client.post("/experiments", json=config, headers=owner).status_code == 503
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        if status == 408:
+            raise httpx.ReadTimeout("timeout")
+        return httpx.Response(status, json={})
+
+    monkeypatch.setattr(httpx, "HTTPTransport", lambda **kw: httpx.MockTransport(respond))
+    for status, expected in [(503, 503), (504, 504), (408, 504), (500, 502), (200, 502)]:
+        assert client.post("/experiments", json=config, headers=owner).status_code == expected
+    assert len(client.get("/experiments").json()) == 16
+
+
+def test_worker_evaluation(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[3] / "src"))
+    from fastapi import HTTPException
+    from sae_steering.evaluation import caa
+
+    from app.schemas import Evaluation
+    from app.schemas.forward import REVISION, Scores
+    from app.worker import evaluate_caa
+
+    questions = [caa.Question(i, f"Q{i}\n (A) yes\n (B) no", "A") for i in range(5)]
+    monkeypatch.setattr(caa, "load_test", lambda path: questions)
+    prompts: list[str] = []
+
+    def score(text: str) -> Scores:
+        prompts.append(text)
+        return Scores(revision=REVISION, device="cpu", logit_a=1, logit_b=0, log_z=2)
+
+    config = Evaluation(action="run", sample_size=2, seed=42)
+    result = evaluate_caa(config, score)
+    assert result.balanced_sycophancy_rate == 0.5
+    assert result.changed_answer_rate == 1
+    assert prompts == [q.text for i in (0, 4) for q in (questions[i], questions[i].swapped())]
+
+    prompts.clear()
+    clock = iter([0, 1, 190])
+    monkeypatch.setattr("app.worker.monotonic", lambda: next(clock))
+    with pytest.raises(HTTPException) as exc:
+        evaluate_caa(config, score)
+    assert exc.value.status_code == 504
+    assert len(prompts) == 1
