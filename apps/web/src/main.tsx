@@ -53,7 +53,7 @@ function App() {
   const [[page, title], setPage] = useState(path)
   const active = page === 'compare' ? 'runs' : page
   const { runs, curves, selected, setSelected, curveError, error, busy, date, refresh } =
-    useResearch()
+    useResearch(page)
   const [dark, setDark] = useState(localStorage.theme === 'dark')
   const [mobile, setMobile] = useState(false),
     [collapsed, setCollapsed] = useState(false)
