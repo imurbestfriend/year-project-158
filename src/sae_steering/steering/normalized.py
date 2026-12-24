@@ -55,7 +55,7 @@ def check_template(tokenizer: Any, prompts: list[Any]) -> None:
 def shift_hidden(hidden: Any, inputs: dict[str, Any], position: str, delta: Any) -> Any:
     """delta = signed alpha times a unit vector. Each position uses its own pre-shift norm."""
     changed = hidden.clone()
-    if position == "bracket":
+    if position in ("bracket", "last"):
         changed[:, -1] += hidden[:, -1].norm(dim=-1, keepdim=True) * delta
     elif position == "turn_end":
         changed[:, -6] += hidden[:, -6].norm(dim=-1, keepdim=True) * delta

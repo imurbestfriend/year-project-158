@@ -1,0 +1,12 @@
+services:
+  api:
+    build:
+      args:
+        UV_EXTRA: forward
+    environment:
+      PYTHONPATH: /opt/src
+      FORWARD_DIR: /models
+      HF_HUB_OFFLINE: "1"
+    volumes:
+      - ../../src/sae_steering:/opt/src/sae_steering:ro
+      - ../../.local/forward:/models:ro

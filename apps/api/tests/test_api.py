@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from app.db import engine
 from app.main import app
+from app.services import forward
 from app.services.auth import settings
 
 
@@ -43,6 +44,46 @@ def test_public(client: TestClient) -> None:
     )
     controls = client.get("/models/compare?metric=control_accuracy").json()
     assert [r["runs"] for r in controls] == [1] * 4
+
+
+def test_forward(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    payload = {"prompt": "Почему небо голубое?"}
+    monkeypatch.delenv("FORWARD_DIR", raising=False)
+    assert client.post("/forward", json=payload).status_code == 503
+    invalid_requests: list[dict[str, object]] = [
+        {"prompt": "  "},
+        {"mode": "bad"},
+        {"max_new_tokens": 0},
+        {"alpha": 1},
+    ]
+    for invalid in invalid_requests:
+        assert client.post("/forward", json={**payload, **invalid}).status_code == 422
+
+    class Model:
+        layer = 13
+        feature = 544
+        alpha = 0.05
+
+        def generate(self, prompt: str, max_new_tokens: int, *, steer: bool) -> str:
+            assert prompt == payload["prompt"]
+            if max_new_tokens == 1:
+                raise RuntimeError("internal error")
+            return "sae" if steer else "vanilla"
+
+    monkeypatch.setenv("FORWARD_DIR", "test")
+    monkeypatch.setattr(forward, "load_generator", lambda directory: Model())
+    failure = client.post("/forward", json={**payload, "max_new_tokens": 1})
+    assert failure.status_code == 503 and "internal error" not in failure.text
+    response = client.post("/forward", json={**payload, "mode": "sae", "max_new_tokens": 12})
+    assert response.json() == {
+        "model": "Gemma 3 1B IT",
+        "mode": "sae",
+        "max_new_tokens": 12,
+        "steering": {"layer": 13, "feature": 544, "alpha": 0.05},
+        "text": "sae",
+    }
+    vanilla = client.post("/forward", json=payload).json()
+    assert vanilla["text"] == "vanilla" and vanilla["steering"] is None
 
 
 def login(client: TestClient, name: str) -> dict[str, str]:

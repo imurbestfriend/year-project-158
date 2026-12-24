@@ -7,7 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.db import Experiment, engine
 from app.dependencies import DB
-from app.routers import auth, experiments, lab
+from app.routers import auth, experiments, forward, lab
 from app.schemas import Health, Info
 from app.services.auth import settings
 
@@ -22,6 +22,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="SAE Steering", description=Info().purpose, lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(experiments.router)
+app.include_router(forward.router)
 app.include_router(lab.router)
 
 

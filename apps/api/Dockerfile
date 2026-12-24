@@ -3,7 +3,8 @@ COPY --from=ghcr.io/astral-sh/uv:0.12.15 /uv /usr/local/bin/uv
 ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
-RUN uv sync --locked --no-dev --no-cache && useradd --create-home api
+ARG UV_EXTRA
+RUN uv sync --locked --no-dev --no-cache ${UV_EXTRA:+--extra "$UV_EXTRA"} && useradd --create-home api
 COPY alembic.ini ./
 COPY app/ app/
 COPY migrations/ migrations/

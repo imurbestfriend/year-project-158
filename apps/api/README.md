@@ -26,6 +26,43 @@ curl -fsS http://127.0.0.1:8000/lab/compare -H 'Content-Type: application/json' 
   -d '{"ids":["a097c6d86c1d437d","6770b2ed2ffb4e75"]}'
 ```
 
+## Генерация ответов Gemma
+
+`POST /forward` принимает одно текстовое сообщение. В режиме `vanilla` отвечает базовая
+Gemma 3 1B IT. В режиме `sae` на каждом шаге генерации к последней позиции после слоя 13
+прибавляется вектор вдоль строки 544 декодера Gemma Scope 2. Длина сдвига составляет
+5% нормы активации. В CP3 вмешательство применялось перед выбором буквы A или B.
+
+Для загрузки весов нужен `uv`. Команды выполняются в Bash из корня проекта после
+[создания .env](../../README.md#запуск-сервиса). Файлы занимают около 2,2 ГБ в
+`.local/forward`. Используются [Gemma 3 1B IT](https://huggingface.co/unsloth/gemma-3-1b-it)
+и [Gemma Scope 2](https://huggingface.co/google/gemma-scope-2-1b-it).
+
+```bash
+uvx --from huggingface-hub hf download unsloth/gemma-3-1b-it \
+  --revision 5b11413a10db4e486ef16a20101fd028f8f2499c \
+  --include '*.json' '*.jinja' 'model.safetensors' --local-dir .local/forward
+uvx --from huggingface-hub hf download google/gemma-scope-2-1b-it \
+  resid_post/layer_13_width_16k_l0_medium/params.safetensors \
+  --revision b0fa29457c3601df0a70c48a15534c738d7c10e0 --local-dir .local/forward
+cd apps/api
+docker compose -f docker-compose.yml -f compose.forward.yml up --build -d --wait
+```
+
+Первый запрос загружает модель в память. Генерация выполняется локально на CPU в BF16.
+На каждом шаге выбирается самый вероятный токен. Поле `text` содержит ответ модели,
+`steering` содержит параметры сдвига для `sae` и `null` для `vanilla`.
+
+```bash
+curl -fsS http://127.0.0.1:8000/forward -H 'Content-Type: application/json' \
+  -d '{"prompt":"Почему небо голубое?","mode":"sae","max_new_tokens":64}'
+```
+
+Допустимая длина сообщения составляет от 1 до 2048 символов. Лимит ответа составляет
+от 1 до 256 токенов, по умолчанию 64. Режим по умолчанию `vanilla`.
+При ошибке валидации API возвращает 422. Если модель занята, веса недоступны
+или сервис запущен без `compose.forward.yml`, API возвращает 503.
+
 ## Как добавить результат
 
 Регистрация доступна в Swagger через `POST /auth/register`. Для входа нужны логин
