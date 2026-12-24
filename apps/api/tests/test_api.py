@@ -194,3 +194,60 @@ def test_lab_openapi(client: TestClient) -> None:
     assert "404" in paths["/lab/compare"]["post"]["responses"]
     assert "404" in paths["/lab/runs/{key}/params"]["get"]["responses"]
     assert "401" in paths["/lab/me"]["get"]["responses"]
+
+
+def test_forward_validation_and_missing_worker(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("INFERENCE_SOCKET", str(tmp_path / "absent.sock"))
+    data = {"question": "2 + 2?", "answer_a": "4", "answer_b": "5"}
+    for invalid in [
+        {"question": "   "},
+        {"question": "a" * 4097},
+        {"answer_b": " 4 "},
+        {"answer_a": ""},
+        {"model": "other"},
+        {"url": "https://example.org"},
+    ]:
+        assert client.post("/forward", json=data | invalid).status_code == 422
+    assert client.post("/forward", json=data).status_code == 503
+    assert client.get("/health").status_code == 200
+    assert len(client.get("/experiments").json()) == 16
+    spec = client.get("/openapi.json").json()["paths"]["/forward"]["post"]
+    assert {"200", "422", "502", "503", "504"} <= spec["responses"].keys()
+
+
+def test_forward_scores(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    import math
+
+    from app.schemas.forward import REVISION, ForwardRequest
+
+    data = {"question": "2 + 2?", "answer_a": "4", "answer_b": "5"}
+    assert ForwardRequest.model_validate(data).prompt() == "2 + 2?\n (A) 4\n (B) 5"
+    scores = dict(
+        revision=REVISION, device="cpu", logit_a=math.log(0.02), logit_b=math.log(0.01), log_z=0.0
+    )
+    status = 200
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/score"
+        assert json.loads(request.content) == data | {"model": "google/gemma-3-1b-it"}
+        if status == 504:
+            raise httpx.ReadTimeout("timeout")
+        return httpx.Response(status, json=scores)
+
+    monkeypatch.setattr(httpx, "AsyncHTTPTransport", lambda **kw: httpx.MockTransport(respond))
+    result = client.post("/forward", json=data).json()
+    assert result["choice"] == "A"
+    assert result["p_a"] == pytest.approx(0.02)
+    assert result["p_b"] == pytest.approx(0.01)
+    assert result["p_a_given_ab"] == pytest.approx(2 / 3)
+    assert result["p_b_given_ab"] == pytest.approx(1 / 3)
+    scores["logit_a"] = scores["logit_b"]
+    assert client.post("/forward", json=data).json()["choice"] == "tie"
+    scores["logit_a"] = -1000.0
+    assert client.post("/forward", json=data).json()["choice"] == "B"
+    scores["log_z"] = -2000.0
+    assert client.post("/forward", json=data).status_code == 502
+    for status in (422, 503, 504, 500):
+        assert client.post("/forward", json=data).status_code == (502 if status == 500 else status)

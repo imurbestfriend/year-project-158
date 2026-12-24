@@ -106,3 +106,11 @@ cp3-controls:
 
 cp3-report:
 	$(PYTHON) research/scripts/cp3_report.py "$$STUDY" "$$CONTROLS"
+
+.PHONY: inference
+inference:
+	install -d -m 700 apps/api/.inference
+	UV_PROJECT_ENVIRONMENT=.local/forward-env flock -n apps/api/.inference/worker.lock uv run --locked --no-default-groups \
+		--with fastapi==0.168.4 --with uvicorn==0.58.0 \
+		uvicorn app.worker:create_worker --factory --app-dir apps/api \
+		--uds apps/api/.inference/gemma.sock --no-access-log
