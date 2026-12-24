@@ -9,6 +9,8 @@ import {
   cp3,
   preferred,
   augmentationRuns,
+  methodRuns,
+  validationStudies,
 } from '../src/lib/research.ts'
 import { readFileSync } from 'node:fs'
 const report = JSON.parse(
@@ -76,4 +78,34 @@ test('augmentation chart uses validation results from the same study and seed', 
     const variants = rows.filter((r) => r.method === method).map((r) => r.variant)
     assert.deepEqual(variants.sort(), [...cp3.variants].sort())
   }
+})
+
+test('Ridge uses the baseline from the same validation split', () => {
+  for (const seed of [42, 2026]) {
+    const { rows, baseline } = methodRuns(data, 'ridge', seed)
+    assert.equal(baseline.seed, seed)
+    assert.deepEqual(
+      rows.map((r) => r.n_train),
+      [80, 200, 400, 800],
+    )
+    assert.ok(rows.every((r) => r.split === 'validation' && r.seed === seed))
+  }
+})
+
+test('SAE groups stay separate and test runs never enter the sweep', () => {
+  const row = {
+    study: validationStudies.sae,
+    method: 'sae',
+    split: 'validation',
+    params: { k: '4' },
+    alpha: 0.05,
+  }
+  const runs = [
+    row,
+    { ...row, params: { k: '16' } },
+    { ...row, split: 'test_ab' },
+    { ...row, study: cp3.id },
+  ]
+  assert.deepEqual(methodRuns(runs, 'sae', 4).rows, [row])
+  assert.equal(methodRuns(runs, 'sae', 1).rows.length, 0)
 })

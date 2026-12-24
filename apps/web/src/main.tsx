@@ -23,7 +23,7 @@ import { Button } from './components/ui/button'
 import { Overview } from './pages/Overview'
 import { Catalog } from './pages/Catalog'
 import { Inference } from './pages/Inference'
-import { CaaSettings } from './pages/CaaSettings'
+import { Methods } from './pages/Methods'
 import { preferred } from './lib/research'
 import { useResearch } from './api/useResearch'
 import './styles/base.css'
@@ -34,11 +34,12 @@ const links = [
   ['inference', 'Инференс', MessageSquareText],
   ['runs', 'Эксперименты', FlaskConical],
   ['compare', 'Сравнение', Columns2],
-  ['caa', 'Настройка CAA', SlidersHorizontal],
+  ['methods', 'Методы', SlidersHorizontal],
 ] as const
 const repo = 'https://github.com/imurbestfriend/year-project-158'
 const path = () => {
-  const id = location.hash === '#play' ? 'inference' : location.hash.slice(1)
+  const hash = location.hash.slice(1)
+  const id = hash === 'play' ? 'inference' : hash === 'caa' ? 'methods' : hash
   return links.find(([key]) => key === id) ?? links[0]
 }
 const navigate = (s: string) => {
@@ -96,7 +97,6 @@ function App() {
             >
               <Icon />
               {label}
-              {id === 'runs' && runs.length > 0 && <small>{runs.length}</small>}
             </a>
           ))}
         </nav>
@@ -173,8 +173,8 @@ function App() {
           <div hidden={page !== 'inference'}>
             <Inference />
           </div>
-          {page === 'inference' ? null : page === 'caa' ? (
-            <CaaSettings runs={runs} />
+          {page === 'inference' ? null : page === 'methods' ? (
+            <Methods runs={runs} />
           ) : !runs.length ? (
             busy ? (
               <div className="empty">Загружаем эксперименты…</div>

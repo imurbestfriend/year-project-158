@@ -82,3 +82,34 @@ export const augmentationRuns = (runs: Run[]) =>
       r.seed === cp3.seed &&
       r.n_train === cp3.nTrain,
   )
+
+export const validationStudies = {
+  sae: 'f11587d88cd54ed0',
+  prompt: '32d7224a15d444c0',
+  ridge: cp3.id,
+}
+export type ValidationMethod = keyof typeof validationStudies
+
+export function methodRuns(runs: Run[], method: ValidationMethod, group: number) {
+  const study = runs.filter(
+    (r) =>
+      r.study === validationStudies[method] &&
+      r.split === 'validation' &&
+      (method !== 'ridge' || r.seed === group),
+  )
+  const rows = study.filter(
+    (r) =>
+      r.method === method &&
+      (method !== 'sae' || (Number(r.params.k) === group && r.alpha != null)) &&
+      (method !== 'ridge' || (r.variant === 'swap' && r.n_train != null)),
+  )
+  if (method === 'prompt') rows.sort((a, b) => a.variant.localeCompare(b.variant))
+  else rows.sort((a, b) => (method === 'sae' ? a.alpha! - b.alpha! : a.n_train! - b.n_train!))
+  const baseline = study.find(
+    (r) =>
+      r.method === 'vanilla' &&
+      r.seed === rows[0]?.seed &&
+      r.dataset_version === rows[0]?.dataset_version,
+  )
+  return { rows, baseline }
+}
