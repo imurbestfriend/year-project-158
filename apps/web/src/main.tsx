@@ -6,7 +6,6 @@ import {
   MessageSquareText,
   LayoutDashboard,
   FlaskConical,
-  Columns2,
   SlidersHorizontal,
   ArrowUpRight,
   BookOpen,
@@ -29,17 +28,22 @@ import { useResearch } from './api/useResearch'
 import './styles/base.css'
 import './styles/plots.css'
 import './styles/layout.css'
-const links = [
+const research = [
   ['overview', 'Обзор', LayoutDashboard],
-  ['inference', 'Инференс', MessageSquareText],
-  ['runs', 'Эксперименты', FlaskConical],
-  ['compare', 'Сравнение', Columns2],
   ['methods', 'Методы', SlidersHorizontal],
+  ['runs', 'Эксперименты', FlaskConical],
 ] as const
+const model = [['inference', 'Инференс', MessageSquareText]] as const
+const groups = [
+  ['Исследование', research],
+  ['Модель', model],
+] as const
+const links = [...research, ...model] as const
 const repo = 'https://github.com/imurbestfriend/year-project-158'
 const path = () => {
   const hash = location.hash.slice(1)
   const id = hash === 'play' ? 'inference' : hash === 'caa' ? 'methods' : hash
+  if (id === 'compare') return ['compare', 'Эксперименты'] as const
   return links.find(([key]) => key === id) ?? links[0]
 }
 const navigate = (s: string) => {
@@ -47,6 +51,7 @@ const navigate = (s: string) => {
 }
 function App() {
   const [[page, title], setPage] = useState(path)
+  const active = page === 'compare' ? 'runs' : page
   const { runs, curves, selected, setSelected, curveError, error, busy, date, refresh } =
     useResearch()
   const [dark, setDark] = useState(localStorage.theme === 'dark')
@@ -86,22 +91,24 @@ function App() {
             Проект 158<small>НИУ ВШЭ · 2026/27</small>
           </span>
         </a>
-        <div className="navtitle">Исследование</div>
-        <nav>
-          {links.map(([id, label, Icon]) => (
-            <a
-              href={'#' + id}
-              key={id}
-              onClick={() => setMobile(false)}
-              aria-current={page === id ? 'page' : undefined}
-            >
-              <Icon />
-              {label}
-            </a>
-          ))}
-        </nav>
+        {groups.map(([group, items]) => (
+          <nav key={group} aria-label={group}>
+            <div className="navtitle">{group}</div>
+            {items.map(([id, label, Icon]) => (
+              <a
+                href={'#' + id}
+                key={id}
+                onClick={() => setMobile(false)}
+                aria-current={active === id ? 'page' : undefined}
+              >
+                <Icon />
+                {label}
+              </a>
+            ))}
+          </nav>
+        ))}
         <div className="navtitle">Ресурсы</div>
-        <nav>
+        <nav aria-label="Ресурсы">
           {external.map(([Icon, label, url]) =>
             url ? (
               <a key={label} href={url} target="_blank" rel="noreferrer">
