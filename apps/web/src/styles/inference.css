@@ -1,0 +1,181 @@
+.play .titleblock {
+  flex-wrap: wrap;
+}
+.play .titleblock .switch button {
+  height: 29px;
+  box-shadow: none;
+  padding: 4px 13px;
+}
+.infer-grid {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: 18px;
+  align-items: start;
+}
+.infer-grid .plotpanel {
+  padding: 22px;
+  gap: 0;
+}
+.infer-grid fieldset {
+  min-width: 0;
+}
+.infer-row,
+.prob-line,
+.option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.infer-row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.infer-grid small,
+.infer-grid p,
+.infer-grid summary,
+.infer-grid select,
+.infer-grid h3 {
+  color: var(--muted);
+  font-size: 13px;
+}
+.infer-grid select,
+.infer-grid textarea {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.infer-grid select {
+  padding: 6px 8px;
+  max-width: 100%;
+}
+.infer-grid textarea {
+  width: 100%;
+  padding: 10px 12px;
+  resize: vertical;
+  display: block;
+  line-height: 1.5;
+}
+.infer-grid textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.infer-grid fieldset > textarea {
+  margin: 12px 0 20px;
+}
+.infer-grid .option {
+  margin-top: 10px;
+}
+.infer-grid .option textarea {
+  min-width: 0;
+}
+.infer-grid .first {
+  --ink: var(--accent);
+}
+.infer-grid .second {
+  --ink: #158576;
+}
+.dark .infer-grid .second {
+  --ink: #42c6ac;
+}
+.infer-grid b {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  color: var(--ink);
+  border-radius: 5px;
+  font-size: 12px;
+  flex: 0 0 24px;
+  text-align: center;
+  line-height: 24px;
+}
+.infer-grid .infer-result {
+  align-self: stretch;
+}
+.infer-empty {
+  margin: auto;
+  max-width: 300px;
+  text-align: center;
+  padding: 32px 0;
+}
+.infer-empty svg {
+  margin: 0 auto 14px;
+  color: var(--accent);
+}
+.infer-result p {
+  margin-top: 6px;
+}
+.infer-grid .order {
+  padding: 17px 0;
+  border-top: 1px solid var(--line);
+}
+.infer-grid .order:first-of-type {
+  margin-top: 16px;
+}
+.infer-grid h3 {
+  font-weight: 550;
+}
+.prob {
+  margin-top: 10px;
+}
+.prob-line span {
+  flex: 1;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.prob-line svg {
+  color: var(--ink);
+  flex-shrink: 0;
+}
+.prob-line strong {
+  font-weight: 580;
+  font-size: 13px;
+}
+.prob .track {
+  height: 6px;
+  margin: 5px 0 0 33px;
+  background: var(--soft);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.prob .track div {
+  height: 100%;
+  background: var(--ink);
+  border-radius: 6px;
+}
+.infer-grid details {
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+}
+.infer-grid summary {
+  cursor: pointer;
+}
+.infer-grid table {
+  width: 100%;
+  font-size: 12px;
+  margin-top: 8px;
+  text-align: right;
+}
+.infer-grid th:first-child,
+.infer-grid td:first-child {
+  text-align: left;
+}
+.infer-grid .low-mass,
+.infer-grid [role='alert'] {
+  color: var(--text);
+  background: var(--soft);
+  border-radius: 6px;
+  padding: 8px;
+  margin-top: 12px;
+}
+@media (max-width: 1000px) {
+  .infer-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .infer-grid .plotpanel {
+    padding: 15px;
+  }
+  .infer-grid table {
+    font-size: 11px;
+  }
+}

@@ -160,7 +160,9 @@ function App() {
               <button onClick={refresh}>Повторить</button>
             </div>
           )}
-          {!runs.length ? (
+          {page === 'play' ? (
+            <Playground runs={runs} />
+          ) : !runs.length ? (
             busy ? (
               <div className="empty">Загружаем эксперименты…</div>
             ) : !error && (
@@ -176,8 +178,6 @@ function App() {
                 navigate('compare')
               }}
             />
-          ) : page === 'play' ? (
-            <Playground runs={runs} />
           ) : (
             <Catalog {...{ runs, mode: page, selected, setSelected, navigate }} />
           )}

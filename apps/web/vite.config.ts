@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 const proxy = {
-  '/api/lab/': {
+  '^/api/(lab/|forward$)': {
     target: process.env.API_URL || 'http://127.0.0.1:8000',
     rewrite: (p: string) => p.slice(4),
   },
