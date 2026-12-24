@@ -26,6 +26,7 @@ select = ["E", "F", "I"]
 
 [tool.mypy]
 explicit_package_bases = true
+mypy_path = "../../src"
 python_version = "3.12"
 plugins = ["pydantic.mypy"]
 strict = true
@@ -33,3 +34,7 @@ strict = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[[tool.mypy.overrides]]
+module = ["torch", "transformers"]
+ignore_missing_imports = true

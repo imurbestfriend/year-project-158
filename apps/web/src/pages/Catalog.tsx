@@ -26,7 +26,8 @@ const columns: { label: string; value: (r: Run) => number | string | null | unde
   ...metrics,
 ]
 
-function Runs({ runs, selected, setSelected, navigate }: CatalogProps) {
+export function Catalog(props: CatalogProps) {
+  const { runs, selected, setSelected, navigate } = props
   const [q, setQ] = useState('')
   const [split, setSplit] = useState('')
   const [method, setMethod] = useState('')
@@ -34,6 +35,13 @@ function Runs({ runs, selected, setSelected, navigate }: CatalogProps) {
   const [open, setOpen] = useState<Run | null>(null)
   const [sort, setSort] = useState({ index: -1, order: 1 })
   const [page, setPage] = useState(0)
+  if (props.mode === 'compare') {
+    return (
+      <section className="cat">
+        <Comparison key={selected.join(',')} {...props} />
+      </section>
+    )
+  }
   const group = runs.find((r) => selected.includes(r.id))
   const compatible = (r: Run) =>
     !group ||
@@ -71,17 +79,15 @@ function Runs({ runs, selected, setSelected, navigate }: CatalogProps) {
   const current = Math.min(page, pages - 1)
   const start = current * size
   return (
-    <>
+    <section className="cat">
       <header className="cat-head">
         <div>
           <h1>Эксперименты</h1>
-          <p>
-            Нажмите на строку для просмотра метрик. Сравнивать можно запуски одной серии и выборки.
-          </p>
+          <p>Для сравнения отметьте от 2 до 6 запусков одной серии на одной выборке.</p>
         </div>
         <Button disabled={selected.length < 2} onClick={() => navigate('compare')}>
           <ChartNoAxesColumn size={16} />
-          Сравнить · {selected.length}
+          Сравнить{selected.length > 0 && ' · ' + selected.length}
         </Button>
       </header>
       <div className="cat-toolbar">
@@ -261,18 +267,6 @@ function Runs({ runs, selected, setSelected, navigate }: CatalogProps) {
         </Button>
       </div>
       {open && <Detail run={open} close={() => setOpen(null)} />}
-    </>
-  )
-}
-
-export function Catalog(props: CatalogProps) {
-  return (
-    <section className="cat">
-      {props.mode === 'compare' ? (
-        <Comparison key={props.selected.join(',')} {...props} />
-      ) : (
-        <Runs {...props} />
-      )}
     </section>
   )
 }

@@ -37,12 +37,12 @@ export function Comparison({
     <>
       <header className="cat-head">
         <div>
-          <h1>Сравнение</h1>
+          <h1>Сравнение запусков</h1>
           <p>От 2 до 6 запусков на одной выборке из одной серии.</p>
         </div>
         <Button variant="outline" onClick={() => navigate('runs')}>
           <ListFilter size={15} />
-          Выбрать запуски
+          К экспериментам
         </Button>
       </header>
       {error && rows.length > 0 && <p role="alert">{error} Показаны предыдущие результаты.</p>}

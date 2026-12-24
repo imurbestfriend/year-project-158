@@ -3,9 +3,9 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
 import {
   PanelLeft,
+  MessageSquareText,
   LayoutDashboard,
   FlaskConical,
-  Columns2,
   SlidersHorizontal,
   ArrowUpRight,
   BookOpen,
@@ -21,25 +21,37 @@ import {
 import { Button } from './components/ui/button'
 import { Overview } from './pages/Overview'
 import { Catalog } from './pages/Catalog'
-import { Playground } from './pages/Playground'
+import { Inference } from './pages/Inference'
+import { Methods } from './pages/Methods'
 import { preferred } from './lib/research'
 import { useResearch } from './api/useResearch'
 import './styles/base.css'
 import './styles/plots.css'
 import './styles/layout.css'
-const links = [
+const research = [
   ['overview', 'Обзор', LayoutDashboard],
+  ['methods', 'Методы', SlidersHorizontal],
   ['runs', 'Эксперименты', FlaskConical],
-  ['compare', 'Сравнение', Columns2],
-  ['play', 'Playground', SlidersHorizontal],
 ] as const
+const model = [['inference', 'Инференс', MessageSquareText]] as const
+const groups = [
+  ['Исследование', research],
+  ['Модель', model],
+] as const
+const links = [...research, ...model] as const
 const repo = 'https://github.com/imurbestfriend/year-project-158'
-const path = () => links.find((l) => l[0] === location.hash.slice(1)) ?? links[0]
+const path = () => {
+  const hash = location.hash.slice(1)
+  const id = hash === 'play' ? 'inference' : hash === 'caa' ? 'methods' : hash
+  if (id === 'compare') return ['compare', 'Эксперименты'] as const
+  return links.find(([key]) => key === id) ?? links[0]
+}
 const navigate = (s: string) => {
   location.hash = s
 }
 function App() {
   const [[page, title], setPage] = useState(path)
+  const active = page === 'compare' ? 'runs' : page
   const { runs, curves, selected, setSelected, curveError, error, busy, date, refresh } =
     useResearch()
   const [dark, setDark] = useState(localStorage.theme === 'dark')
@@ -79,23 +91,24 @@ function App() {
             Проект 158<small>НИУ ВШЭ · 2026/27</small>
           </span>
         </a>
-        <div className="navtitle">Исследование</div>
-        <nav>
-          {links.map(([id, label, Icon]) => (
-            <a
-              href={'#' + id}
-              key={id}
-              onClick={() => setMobile(false)}
-              aria-current={page === id ? 'page' : undefined}
-            >
-              <Icon />
-              {label}
-              {id === 'runs' && runs.length > 0 && <small>{runs.length}</small>}
-            </a>
-          ))}
-        </nav>
+        {groups.map(([group, items]) => (
+          <nav key={group} aria-label={group}>
+            <div className="navtitle">{group}</div>
+            {items.map(([id, label, Icon]) => (
+              <a
+                href={'#' + id}
+                key={id}
+                onClick={() => setMobile(false)}
+                aria-current={active === id ? 'page' : undefined}
+              >
+                <Icon />
+                {label}
+              </a>
+            ))}
+          </nav>
+        ))}
         <div className="navtitle">Ресурсы</div>
-        <nav>
+        <nav aria-label="Ресурсы">
           {external.map(([Icon, label, url]) =>
             url ? (
               <a key={label} href={url} target="_blank" rel="noreferrer">
@@ -123,21 +136,25 @@ function App() {
           <ChevronRight className="crumb" size={14} />
           <b>{title}</b>
           <div className="spacer" />
-          <div className="status">
-            <i style={{ background: error ? '#dc8744' : busy ? '#949ba7' : '#23b685' }} />
-            {error ? 'Нет связи' : !date ? 'Загрузка' : 'Данные на ' + date}
-          </div>
-          <Button
-            title="Обновить данные из API"
-            aria-label="Обновить данные"
-            variant="ghost"
-            size="icon-sm"
-            onClick={refresh}
-            disabled={busy}
-          >
-            <RefreshCw className={busy ? 'animate-spin' : ''} />
-          </Button>
-          <div className="divider" />
+          {page !== 'inference' && (
+            <>
+              <div className="status">
+                <i style={{ background: error ? '#dc8744' : busy ? '#949ba7' : '#23b685' }} />
+                {error ? 'Нет связи' : !date ? 'Загрузка' : 'Данные на ' + date}
+              </div>
+              <Button
+                title="Обновить данные из API"
+                aria-label="Обновить данные"
+                variant="ghost"
+                size="icon-sm"
+                onClick={refresh}
+                disabled={busy}
+              >
+                <RefreshCw className={busy ? 'animate-spin' : ''} />
+              </Button>
+              <div className="divider" />
+            </>
+          )}
           <Button
             title="Сменить тему"
             aria-label="Сменить тему"
@@ -154,17 +171,22 @@ function App() {
               Не удалось обновить кривые обучения. <button onClick={refresh}>Повторить</button>
             </div>
           )}
-          {error && (
+          {error && page !== 'inference' && (
             <div className="warn">
               API недоступен. {date ? 'Показаны последние загруженные данные.' : ''}{' '}
               <button onClick={refresh}>Повторить</button>
             </div>
           )}
-          {!runs.length ? (
+          <div hidden={page !== 'inference'}>
+            <Inference />
+          </div>
+          {page === 'inference' ? null : page === 'methods' ? (
+            <Methods runs={runs} />
+          ) : !runs.length ? (
             busy ? (
               <div className="empty">Загружаем эксперименты…</div>
-            ) : !error && (
-              <div className="empty">В базе пока нет экспериментов.</div>
+            ) : (
+              !error && <div className="empty">В базе пока нет экспериментов.</div>
             )
           ) : page === 'overview' ? (
             <Overview
@@ -176,8 +198,6 @@ function App() {
                 navigate('compare')
               }}
             />
-          ) : page === 'play' ? (
-            <Playground runs={runs} />
           ) : (
             <Catalog {...{ runs, mode: page, selected, setSelected, navigate }} />
           )}

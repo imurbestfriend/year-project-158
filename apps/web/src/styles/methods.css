@@ -1,0 +1,64 @@
+.method-choice {
+  display: flex;
+  margin: 22px 0 12px;
+}
+.method-choice button {
+  font-size: 13px;
+  padding: 6px 14px;
+}
+.method-results {
+  margin-top: 16px;
+}
+.method-results table {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 13px;
+}
+.method-results th,
+.method-results td {
+  text-align: left;
+  padding: 11px 12px;
+  overflow-wrap: anywhere;
+}
+.method-results th {
+  font-weight: 520;
+}
+.method-results thead {
+  color: var(--muted);
+}
+.method-results tbody tr {
+  border-top: 1px solid var(--line);
+}
+.method-results tbody tr:hover {
+  background: var(--soft);
+}
+.method-results a:hover {
+  color: var(--accent);
+}
+.method-results .metric-bar {
+  background: var(--soft);
+  height: 5px;
+  margin-top: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.method-results .metric-bar div {
+  height: 100%;
+  background: #6561e9;
+}
+.method-results td:last-child .metric-bar div {
+  background: #129f8c;
+}
+@media (max-width: 620px) {
+  .method-results th,
+  .method-results td {
+    padding: 10px 4px;
+    font-size: 12px;
+  }
+  .method-results th:first-child {
+    width: 37%;
+  }
+  .method-choice button {
+    padding: 6px 9px;
+  }
+}

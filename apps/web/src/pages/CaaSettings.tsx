@@ -5,7 +5,7 @@ import { sweep, formatCheck, series, pct, agreement, swapped, color } from '../l
 import { Panel, Tabs } from '../components/PlotPanel'
 import { Chart, line, xAxis, yAxis } from '../components/Chart'
 const { positions, layers } = sweep
-export function Playground({ runs }: { runs: Run[] }) {
+export function CaaSettings({ runs }: { runs: Run[] }) {
   const all = series(runs)
   const [pos, setPos] = useState(0),
     [layer, setLayer] = useState(sweep.defaultLayer),
@@ -20,14 +20,9 @@ export function Playground({ runs }: { runs: Run[] }) {
   const key = current?.alpha
   const check = current && formatCheck(current.metrics)
   return (
-    <div className="play">
-      <h1>Playground</h1>
-      <p>
-        Меняйте параметры нормированного CAA. Здесь показаны сохранённые замеры на валидации, без
-        запуска модели.
-      </p>
+    <>
       {!all.length ? (
-        <div className="empty">Импортируйте серию {sweep.id} из MLflow для выбора параметров.</div>
+        <div className="empty">Для графиков нужна серия {sweep.id} из MLflow.</div>
       ) : (
         <>
           <div className="playfields">
@@ -67,7 +62,7 @@ export function Playground({ runs }: { runs: Run[] }) {
                   <article key={field}>
                     {label}
                     <b>{pct(current.metrics[field])}</b>
-                    <span>Без CAA · {pct(baseline?.metrics[field])}</span>
+                    <span>Исходная Gemma · {pct(baseline?.metrics[field])}</span>
                   </article>
                 ))}
               </div>
@@ -94,7 +89,7 @@ export function Playground({ runs }: { runs: Run[] }) {
               <Panel
                 title="Эффект вмешательства"
                 hint={
-                  'Слой ' + layer + ' · ' + positions[pos] + ' · шаги по измеренным значениям α'
+                  'Слой ' + layer + ' · ' + sweep.labels[pos] + ' · шаги по измеренным значениям α'
                 }
               >
                 <div className="leg">
@@ -144,6 +139,6 @@ export function Playground({ runs }: { runs: Run[] }) {
           )}
         </>
       )}
-    </div>
+    </>
   )
 }

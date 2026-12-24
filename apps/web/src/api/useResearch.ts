@@ -15,7 +15,8 @@ export function useResearch() {
     try {
       const [data, lines] = await Promise.all([fetchRuns(), fetchCurves().catch(() => null)])
       if (!Array.isArray(data)) throw Error()
-      if (!runs.length || !data.length) setSelected(preferred(data))
+      if (!data.length) setSelected([])
+      else if (!runs.length && location.hash === '#compare') setSelected(preferred(data))
       setRuns(data)
       setCurveError(!lines)
       if (lines) setCurves(lines)
