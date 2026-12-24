@@ -4,7 +4,7 @@ from fastapi import APIRouter, Query
 
 from app.dependencies import DB, Owner
 from app.repositories import experiments as repo
-from app.schemas import Comparison, Dataset, Method, MetricValue, Run, Score, Submission
+from app.schemas import Comparison, Dataset, Evaluation, Method, MetricValue, Run, Score, Submission
 from app.services import experiments as service
 
 router = APIRouter(tags=["Эксперименты"])
@@ -50,9 +50,22 @@ def compare(
     return repo.compare(db, metric, dataset_version, source)
 
 
-@router.post("/experiments", status_code=201, responses={401: {"description": "Требуется JWT"}})
-def create(db: DB, user: Owner, data: Submission) -> Run:
-    """Опубликовать параметры и результаты завершённого эксперимента."""
+@router.post(
+    "/experiments",
+    status_code=201,
+    summary="Запустить оценку CAA или опубликовать готовые метрики",
+    responses={
+        401: {"description": "Требуется JWT"},
+        502: {"description": "Ошибка оценки или загрузки CAA"},
+        503: {"description": "Модель отключена или занята"},
+        504: {"description": "Истекло время ожидания эксперимента"},
+    },
+)
+def create(db: DB, user: Owner, data: Evaluation | Submission) -> Run:
+    """С action=run выполняется синхронная оценка Gemma в порядках A/B и B/A.
+    Для публикации готового результата передаются параметры и metrics без action.
+    Метрики доступны по GET /experiments/{id}/metrics.
+    """
     return Run.model_validate(service.save(db, user, data), from_attributes=True)
 
 
