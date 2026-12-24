@@ -1,10 +1,18 @@
 """Project layout. Preserve existing, unmigrated workstation data on upgrade."""
 
+import os
 from pathlib import Path
 
 EDA_NOTEBOOK = Path("research/eda/EDA.ipynb")
 RESULTS = Path("research/experiments/results")
-DASHBOARD = Path("apps/dashboard")
+
+
+def tracking_root() -> Path:
+    """Select the data checkout for the MLflow mirror and offline report."""
+    root = Path(os.environ.get("STEERING_ROOT", Path(__file__).resolve().parents[2])).resolve()
+    if not (root / "src/sae_steering").is_dir():
+        raise ValueError("STEERING_ROOT must point to the project root")
+    return root
 
 
 def _storage(current: Path, legacy: Path) -> Path:

@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main, feature/checkpoint-4-api, 'ci/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Research, MLflow and FastAPI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.12.23'
+          python-version: '3.12'
+      - run: make lint
+      - name: Run research tests with CPU PyTorch
+        run: |
+          uv pip install --python .venv-dev/bin/python --torch-backend cpu torch==2.15.0
+          .venv-dev/bin/python -m pytest -q tests/research
+      - run: make test-tracking
+      - run: make check-api
+
+  web:
+    name: Web tests and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: make check-web
+
+  compose:
+    name: Docker Compose and PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and start the service
+        run: |
+          umask 077
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)" > .env
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> .env
+          docker compose up --build -d --wait --wait-timeout 120
+      - name: Check API, migrations and dashboard
+        run: |
+          set -o pipefail
+          curl -fsS http://127.0.0.1:8000/health | jq -e '.status == "ok"'
+          curl -fsS http://127.0.0.1:8000/models/compare | jq -e 'length == 4 and (map(.runs) | add) == 16'
+          curl -fsS --retry 5 --retry-connrefused --retry-delay 1 http://127.0.0.1:5173/ | grep -q 'id="root"'
+          curl -fsS http://127.0.0.1:5173/api/lab/runs | jq -e 'length == 281 and (unique_by(.id) | length) == 281'
+      - if: failure()
+        run: docker compose logs --no-color --tail 100
+      - if: always()
+        run: docker compose down --volumes

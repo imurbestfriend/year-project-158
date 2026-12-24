@@ -1,0 +1,266 @@
+.titleblock,
+.panelhead,
+.tilevalue {
+  justify-content: space-between;
+  gap: 14px;
+}
+.play > p,
+.panelhead p {
+  font-size: 14px;
+  letter-spacing: -0.12px;
+  margin-top: 7px;
+  color: var(--muted);
+}
+.titleblock button {
+  height: 34px;
+  font-size: 13px;
+  box-shadow: 0 1px 3px #2b284020;
+}
+.tiles,
+.plots,
+.playvals {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.tiles article,
+.plotpanel,
+.playvals article,
+.playfields {
+  padding: 18px 20px;
+  background: var(--panel);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  box-shadow:
+    0 1px 3px #16274904,
+    0 2px 4px #16274903;
+  min-width: 0;
+}
+.method {
+  font-weight: 590;
+  gap: 8px;
+  font-size: 13.5px;
+}
+.method small {
+  font-size: 10.5px;
+  font-weight: 500;
+  background: var(--soft);
+  color: var(--muted);
+  border-radius: 5px;
+  padding: 2px 5px;
+}
+.tilevalue {
+  margin: 9px 0 6px;
+}
+.tilevalue b,
+.playvals b {
+  display: block;
+  font-size: clamp(24px, 2.2vw, 33px);
+  font-weight: 610;
+  letter-spacing: -0.05em;
+  line-height: 1.2;
+}
+.tilevalue svg {
+  min-width: 0;
+}
+.tilefoot {
+  font-size: 12px;
+  color: var(--muted);
+  gap: 6px;
+  height: 20px;
+}
+.tilefoot strong {
+  display: flex;
+  align-items: center;
+  font-weight: 550;
+  gap: 2px;
+}
+.tilefoot svg {
+  width: 15px;
+}
+.down {
+  color: #108573;
+}
+.dark .down {
+  color: #43c6b1;
+}
+.up {
+  color: #d16e36;
+}
+.plots {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  margin-top: 18px;
+  gap: 18px;
+}
+.plotpanel {
+  padding: 21px 22px 16px;
+  display: flex;
+  flex-direction: column;
+}
+.panelhead {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.panelhead p {
+  font-size: 12px;
+  margin-top: 4px;
+}
+.switch {
+  background: var(--soft);
+  padding: 3px;
+  border-radius: 7px;
+  gap: 1px;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.switch button {
+  font-size: 11.5px;
+  border-radius: 5px;
+  padding: 4px 9px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.switch button[aria-pressed='true'] {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 3px #18182722;
+}
+.leg {
+  font-size: 12px;
+  gap: 15px;
+  margin: 18px 0 7px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.leg span {
+  gap: 6px;
+}
+.note {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  gap: 8px;
+  line-height: 1.55;
+  padding: 13px 0 0;
+  margin-top: auto;
+  min-height: 48px;
+}
+.note svg {
+  flex: none;
+}
+.hbars {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  min-height: 252px;
+  padding: 8px 0 12px;
+}
+.hbars > div {
+  display: grid;
+  grid-template-columns: 58px 1fr 47px;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.hbars b {
+  text-align: right;
+  font-weight: 560;
+}
+.hbars > div > div {
+  height: 15px;
+  border-radius: 4px;
+  background: var(--soft);
+}
+.hbars > div > div > div {
+  height: 100%;
+  border-radius: 4px;
+}
+.empty,
+.warn {
+  padding: 32px;
+  color: var(--muted);
+  text-align: center;
+}
+.warn button,
+.runlink {
+  color: var(--accent);
+}
+.playfields {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  flex-wrap: wrap;
+  margin: 24px 0 16px;
+}
+.playfields .switch {
+  margin-top: 10px;
+}
+.playfields label {
+  flex: 1;
+  min-width: 130px;
+}
+.playfields input {
+  width: 100%;
+  display: block;
+  accent-color: var(--accent);
+  margin: 17px 0 10px;
+}
+.playvals {
+  grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 16px;
+}
+.playvals b {
+  margin: 10px 0;
+}
+.playvals span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.runlink {
+  display: inline-block;
+  margin-top: 15px;
+}
+.matrix {
+  width: 100%;
+  border-spacing: 4px;
+  border-collapse: separate;
+  font-size: 12px;
+}
+.matrix th {
+  white-space: nowrap;
+  color: var(--muted);
+  font-weight: 500;
+  padding: 6px;
+}
+.matrix button {
+  border-radius: 5px;
+  padding: 10px 6px;
+  width: 100%;
+  min-width: 54px;
+}
+.matrix button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.titleblock {
+  margin-bottom: 24px;
+}
+.formatcheck {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 18px;
+}
+.formatcheck summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.formatcheck p {
+  margin: 7px 0;
+}
+.formatcheck .alert {
+  color: var(--text);
+  border-left: 3px solid #e79345;
+  padding-left: 10px;
+}

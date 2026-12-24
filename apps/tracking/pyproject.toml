@@ -1,0 +1,7 @@
+[project]
+name = "steering-tracking"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "mlflow>=3.5,<4",
+]

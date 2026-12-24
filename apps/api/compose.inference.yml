@@ -1,0 +1,11 @@
+services:
+  api:
+    environment:
+      INFERENCE_SOCKET: /run/gemma.sock
+    volumes:
+      - type: bind
+        source: ./.inference/gemma.sock
+        target: /run/gemma.sock
+        read_only: true
+        bind:
+          create_host_path: false
