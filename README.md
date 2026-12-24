@@ -38,8 +38,8 @@ curl -fsS http://127.0.0.1:8000/models/compare
 [Обзор экспериментов](http://127.0.0.1:5173/) · [Swagger UI](http://127.0.0.1:8000/docs)
 
 Сразу доступны 16 тестовых запусков. Видеокарта не требуется.
-Для [предсказаний Gemma через `POST /forward`](apps/api/README.md#предсказания-gemma) модель запускается отдельно.
-Кривые обучения и Playground используют [данные из MLflow](apps/api/README.md#импорт-из-mlflow).
+Для [инференса](http://127.0.0.1:5173/#inference) нужен [отдельный запуск Gemma](apps/api/README.md#предсказания-gemma).
+Кривые обучения и [настройка CAA](http://127.0.0.1:5173/#caa) используют [данные из MLflow](apps/api/README.md#импорт-из-mlflow).
 
 [Интерфейс](apps/web/README.md) · [API и примеры запросов](apps/api/README.md) · [Журнал и MLflow](apps/tracking/README.md)
 

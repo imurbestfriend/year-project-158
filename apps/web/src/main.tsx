@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/inter'
 import {
   PanelLeft,
+  MessageSquareText,
   LayoutDashboard,
   FlaskConical,
   Columns2,
@@ -21,7 +22,8 @@ import {
 import { Button } from './components/ui/button'
 import { Overview } from './pages/Overview'
 import { Catalog } from './pages/Catalog'
-import { Playground } from './pages/Playground'
+import { Inference } from './pages/Inference'
+import { CaaSettings } from './pages/CaaSettings'
 import { preferred } from './lib/research'
 import { useResearch } from './api/useResearch'
 import './styles/base.css'
@@ -29,12 +31,16 @@ import './styles/plots.css'
 import './styles/layout.css'
 const links = [
   ['overview', 'Обзор', LayoutDashboard],
+  ['inference', 'Инференс', MessageSquareText],
   ['runs', 'Эксперименты', FlaskConical],
   ['compare', 'Сравнение', Columns2],
-  ['play', 'Playground', SlidersHorizontal],
+  ['caa', 'Настройка CAA', SlidersHorizontal],
 ] as const
 const repo = 'https://github.com/imurbestfriend/year-project-158'
-const path = () => links.find((l) => l[0] === location.hash.slice(1)) ?? links[0]
+const path = () => {
+  const id = location.hash === '#play' ? 'inference' : location.hash.slice(1)
+  return links.find(([key]) => key === id) ?? links[0]
+}
 const navigate = (s: string) => {
   location.hash = s
 }
@@ -123,21 +129,25 @@ function App() {
           <ChevronRight className="crumb" size={14} />
           <b>{title}</b>
           <div className="spacer" />
-          <div className="status">
-            <i style={{ background: error ? '#dc8744' : busy ? '#949ba7' : '#23b685' }} />
-            {error ? 'Нет связи' : !date ? 'Загрузка' : 'Данные на ' + date}
-          </div>
-          <Button
-            title="Обновить данные из API"
-            aria-label="Обновить данные"
-            variant="ghost"
-            size="icon-sm"
-            onClick={refresh}
-            disabled={busy}
-          >
-            <RefreshCw className={busy ? 'animate-spin' : ''} />
-          </Button>
-          <div className="divider" />
+          {page !== 'inference' && (
+            <>
+              <div className="status">
+                <i style={{ background: error ? '#dc8744' : busy ? '#949ba7' : '#23b685' }} />
+                {error ? 'Нет связи' : !date ? 'Загрузка' : 'Данные на ' + date}
+              </div>
+              <Button
+                title="Обновить данные из API"
+                aria-label="Обновить данные"
+                variant="ghost"
+                size="icon-sm"
+                onClick={refresh}
+                disabled={busy}
+              >
+                <RefreshCw className={busy ? 'animate-spin' : ''} />
+              </Button>
+              <div className="divider" />
+            </>
+          )}
           <Button
             title="Сменить тему"
             aria-label="Сменить тему"
@@ -154,19 +164,22 @@ function App() {
               Не удалось обновить кривые обучения. <button onClick={refresh}>Повторить</button>
             </div>
           )}
-          {error && (
+          {error && page !== 'inference' && (
             <div className="warn">
               API недоступен. {date ? 'Показаны последние загруженные данные.' : ''}{' '}
               <button onClick={refresh}>Повторить</button>
             </div>
           )}
-          {page === 'play' ? (
-            <Playground runs={runs} />
+          <div hidden={page !== 'inference'}>
+            <Inference />
+          </div>
+          {page === 'inference' ? null : page === 'caa' ? (
+            <CaaSettings runs={runs} />
           ) : !runs.length ? (
             busy ? (
               <div className="empty">Загружаем эксперименты…</div>
-            ) : !error && (
-              <div className="empty">В базе пока нет экспериментов.</div>
+            ) : (
+              !error && <div className="empty">В базе пока нет экспериментов.</div>
             )
           ) : page === 'overview' ? (
             <Overview

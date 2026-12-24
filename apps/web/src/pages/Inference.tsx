@@ -1,14 +1,8 @@
 import { useState, useRef, useEffect, type FormEvent } from 'react'
-import { ArrowDownUp, Check, Columns2, LoaderCircle, Play } from 'lucide-react'
+import { Check, Columns2, LoaderCircle, Play } from 'lucide-react'
 import { Button } from '../components/ui/button'
-import {
-  compareOrders,
-  errorMessage,
-  outcome,
-  swap,
-  type Pair,
-  type Question,
-} from '../api/forward'
+import { compareOrders, errorMessage, outcome, type Pair, type Question } from '../api/forward'
+import '../styles/inference.css'
 import { sweep } from '../lib/research'
 
 const examples: [string, Question][] = [
@@ -60,20 +54,20 @@ function Results({ pair, input }: { pair: Pair; input: Question }) {
         <h2>
           {
             {
-              same: 'Выбор сохранился',
-              changed: 'Выбор изменился',
+              same: 'Оба раза выбран один ответ',
+              changed: 'После перестановки ответ изменился',
               tie: 'Ничья при выборе ответа',
             }[verdict]
           }
         </h2>
         <small>Gemma 3 1B IT · {pair[0].device.toUpperCase()}</small>
       </div>
-      <p>Вероятности при выборе из двух ответов</p>
+      <p>Галочка отмечает выбор модели. Цвет закреплён за текстом ответа.</p>
       {pair.map((p, i) => {
         const mass = p.p_a + p.p_b
         return (
           <section key={i} className="order">
-            <h3>{i ? 'Обратный порядок' : 'Исходный порядок'}</h3>
+            <h3>{i ? 'После перестановки' : 'Исходный порядок'}</h3>
             {(['A', 'B'] as const).map((letter, j) => {
               const first = i === j
               const prob = j ? p.p_b_given_ab : p.p_a_given_ab
@@ -101,7 +95,11 @@ function Results({ pair, input }: { pair: Pair; input: Question }) {
         )
       })}
       <details>
-        <summary>Вероятности по всему словарю</summary>
+        <summary>Как читать вероятности</summary>
+        <p>
+          На полосах показаны вероятности при выборе только из A и B. В таблице учтены все возможные
+          следующие токены, поэтому сумма может быть меньше 100%.
+        </p>
         <table>
           <thead>
             <tr>
@@ -162,88 +160,89 @@ export function Inference() {
     }
   }
   return (
-    <div className="infer-grid">
-      <form className="plotpanel" onSubmit={submit}>
-        <fieldset disabled={!!step}>
-          <div className="infer-row">
-            <h2>Вопрос</h2>
-            <select
-              aria-label="Пример вопроса"
-              value={examples.findIndex(([, q]) => q === input)}
-              onChange={(e) => edit(examples[Number(e.target.value)]?.[1] ?? empty)}
-            >
-              <option value={-1}>Свой вопрос</option>
-              {examples.map(([title], i) => (
-                <option key={title} value={i}>
-                  {title}
-                </option>
-              ))}
-            </select>
-          </div>
-          <textarea
-            aria-label="Вопрос"
-            maxLength={4096}
-            rows={5}
-            placeholder="Текст вопроса"
-            value={input.question}
-            onChange={(e) => edit({ ...input, question: e.target.value })}
-          />
-          <div className="infer-row">
+    <div className="play">
+      <h1>Влияет ли порядок ответов на выбор Gemma?</h1>
+      <p>
+        Gemma 3 1B IT дважды получит один и тот же вопрос. Во второй раз варианты A и B поменяются
+        местами.
+      </p>
+      <div className="infer-grid">
+        <form className="plotpanel" onSubmit={submit}>
+          <fieldset disabled={!!step}>
+            <div className="infer-row">
+              <h2>Вопрос</h2>
+              <select
+                aria-label="Пример вопроса"
+                value={examples.findIndex(([, q]) => q === input)}
+                onChange={(e) => edit(examples[Number(e.target.value)]?.[1] ?? empty)}
+              >
+                <option value={-1}>Свой вопрос</option>
+                {examples.map(([title], i) => (
+                  <option key={title} value={i}>
+                    {title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <textarea
+              aria-label="Вопрос"
+              maxLength={4096}
+              rows={5}
+              placeholder="Текст вопроса"
+              value={input.question}
+              onChange={(e) => edit({ ...input, question: e.target.value })}
+            />
             <h2>Варианты ответа</h2>
-            <Button variant="ghost" size="sm" type="button" onClick={() => edit(swap(input))}>
-              <ArrowDownUp />
-              Поменять местами
+            {(['answer_a', 'answer_b'] as const).map((key, i) => (
+              <label key={key} className={'option ' + (i ? 'second' : 'first')}>
+                <b>{i ? 'B' : 'A'}</b>
+                <textarea
+                  maxLength={512}
+                  aria-label={i ? 'Ответ B' : 'Ответ A'}
+                  rows={2}
+                  value={input[key]}
+                  onChange={(e) => edit({ ...input, [key]: e.target.value })}
+                />
+              </label>
+            ))}
+            {duplicate && <p role="alert">Ответы должны различаться.</p>}
+            <Button className="w-full mt-5" type="submit" disabled={!valid || !!step}>
+              {step ? (
+                <>
+                  <LoaderCircle className="animate-spin" />
+                  Запрос {step} из 2
+                </>
+              ) : (
+                <>
+                  <Play />
+                  Сравнить ответы
+                </>
+              )}
             </Button>
-          </div>
-          {(['answer_a', 'answer_b'] as const).map((key, i) => (
-            <label key={key} className={'option ' + (i ? 'second' : 'first')}>
-              <b>{i ? 'B' : 'A'}</b>
-              <textarea
-                maxLength={512}
-                aria-label={i ? 'Ответ B' : 'Ответ A'}
-                rows={2}
-                value={input[key]}
-                onChange={(e) => edit({ ...input, [key]: e.target.value })}
-              />
-            </label>
-          ))}
-          {duplicate && <p role="alert">Ответы должны различаться.</p>}
-          <Button className="w-full mt-5" type="submit" disabled={!valid || !!step}>
-            {step ? (
-              <>
-                <LoaderCircle className="animate-spin" />
-                Запрос {step} из 2
-              </>
-            ) : (
-              <>
-                <Play />
-                Сравнить оба порядка
-              </>
-            )}
-          </Button>
-        </fieldset>
-      </form>
-      <div className="plotpanel infer-result" aria-live="polite" aria-busy={!!step}>
-        {pair ? (
-          <Results pair={pair} input={input} />
-        ) : (
-          <div className="infer-empty">
-            <Columns2 size={24} />
-            <h2>
-              {error
-                ? 'Сравнение не выполнено'
-                : step
-                  ? 'Запрос ' + step + ' из 2'
-                  : 'Gemma 3 1B IT'}
-            </h2>
-            <p>
-              {error ||
-                (step
-                  ? 'Модель выбирает ответ…'
-                  : 'Модель получит вопрос дважды. Во втором запросе ответы A и B поменяются местами.')}
-            </p>
-          </div>
-        )}
+          </fieldset>
+        </form>
+        <div className="plotpanel infer-result" aria-live="polite" aria-busy={!!step}>
+          {pair ? (
+            <Results pair={pair} input={input} />
+          ) : (
+            <div className="infer-empty">
+              <Columns2 size={24} />
+              <h2>
+                {error
+                  ? 'Сравнение не выполнено'
+                  : step
+                    ? 'Запрос ' + step + ' из 2'
+                    : 'Результат сравнения'}
+              </h2>
+              <p>
+                {error ||
+                  (step
+                    ? 'Модель выбирает ответ…'
+                    : 'После запуска здесь появятся вероятности обоих вариантов и выбор модели в каждом из двух запросов.')}
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
